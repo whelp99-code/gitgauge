@@ -1,0 +1,55 @@
+import type { GaugeConfig } from '../config.js';
+import type { Candidate } from './heuristics.js';
+import { parentSha, addWorktree, removeWorktree } from '../git.js';
+import { overlayFilesFromCommit } from '../overlay.js';
+import { runShell } from '../exec.js';
+
+export interface VerifyResult {
+  ok: boolean;
+  reason?: string;
+}
+
+export function verifyCandidate(
+  repoDir: string,
+  cfg: GaugeConfig,
+  cand: Candidate,
+): VerifyResult {
+  const parent = parentSha(repoDir, cand.sha);
+  if (parent === null) {
+    return { ok: false, reason: 'root commit' };
+  }
+
+  const fixWt = addWorktree(repoDir, cand.sha);
+  try {
+    if (cfg.setupCommand) {
+      const setupResult = runShell(cfg.setupCommand, { cwd: fixWt });
+      if (setupResult.code !== 0) {
+        return { ok: false, reason: 'setup failed at fix commit' };
+      }
+    }
+    const fixTestResult = runShell(cfg.testCommand, { cwd: fixWt });
+    if (fixTestResult.code !== 0) {
+      return { ok: false, reason: 'tests fail at fix commit' };
+    }
+  } finally {
+    removeWorktree(repoDir, fixWt);
+  }
+
+  const baseWt = addWorktree(repoDir, parent);
+  try {
+    if (cfg.setupCommand) {
+      const setupResult = runShell(cfg.setupCommand, { cwd: baseWt });
+      if (setupResult.code !== 0) {
+        return { ok: false, reason: 'setup failed at base' };
+      }
+    }
+    overlayFilesFromCommit(repoDir, baseWt, cand.sha, cand.testFiles);
+    const baseTestResult = runShell(cfg.testCommand, { cwd: baseWt });
+    if (baseTestResult.code === 0) {
+      return { ok: false, reason: 'tests already pass at base' };
+    }
+    return { ok: true };
+  } finally {
+    removeWorktree(repoDir, baseWt);
+  }
+}
