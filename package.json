@@ -2,10 +2,28 @@
   "name": "gitgauge",
   "version": "0.0.1",
   "private": true,
+  "description": "Mine fail-to-pass evaluation tasks from your repo's git history and benchmark AI coding-agent harness configurations against them.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "benchmark",
+    "eval",
+    "swe-bench",
+    "claude-code",
+    "git"
+  ],
+  "author": "whelp99 <whelp99@gmail.com>",
+  "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "bin": {
     "gitgauge": "./dist/cli.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
