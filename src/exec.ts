@@ -20,7 +20,11 @@ export function run(
   });
 
   if (result.error || result.signal) {
-    return { code: -1, stdout: result.stdout ?? '', stderr: result.stderr ?? '', timedOut: true };
+    const err = result.error as { code?: string } | undefined;
+    const timedOut =
+      err?.code === 'ETIMEDOUT' ||
+      (!!opts.timeoutMs && result.signal === 'SIGTERM');
+    return { code: -1, stdout: result.stdout ?? '', stderr: result.stderr ?? '', timedOut };
   }
 
   return { code: result.status ?? 0, stdout: result.stdout ?? '', stderr: result.stderr ?? '', timedOut: false };

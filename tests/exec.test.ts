@@ -31,4 +31,16 @@ describe('runShell', () => {
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('xyz');
   });
+
+  it('should NOT mark timedOut when process is killed by external signal with no timeoutMs', () => {
+    const result = runShell('kill -TERM $$', { cwd: process.cwd() });
+    expect(result.timedOut).toBe(false);
+    expect(result.code).toBe(-1);
+  });
+
+  it('should NOT mark timedOut when timeoutMs is set but process exits before timeout', () => {
+    const result = runShell('exit 0', { cwd: process.cwd(), timeoutMs: 5000 });
+    expect(result.code).toBe(0);
+    expect(result.timedOut).toBe(false);
+  });
 });
