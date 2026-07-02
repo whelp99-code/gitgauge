@@ -41,14 +41,14 @@ describe('initCommand', () => {
     const paths = initCommand(repoDir);
     const content = readFileSync(yamlPath, 'utf8');
     expect(content).toBe(customContent);
-    expect(paths).toHaveLength(2);
+    expect(paths).toEqual([join(repoDir, '.agentgauge', '.gitignore')]);
   });
 
-  it('should return paths even on second call', () => {
+  it('should return no paths on second call', () => {
     const first = initCommand(repoDir);
+    expect(first).toHaveLength(2);
     const second = initCommand(repoDir);
-    expect(second).toHaveLength(2);
-    expect(second).toEqual(first);
+    expect(second).toEqual([]);
   });
 });
 

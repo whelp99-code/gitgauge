@@ -9,8 +9,8 @@ export function initCommand(repoDir: string): string[] {
   const yamlPath = join(repoDir, 'agentgauge.yaml');
   if (!existsSync(yamlPath)) {
     writeFileSync(yamlPath, defaultConfigYaml(), 'utf8');
+    paths.push(yamlPath);
   }
-  paths.push(yamlPath);
 
   // .agentgauge/.gitignore
   const gitignoreDir = join(repoDir, '.agentgauge');
@@ -18,8 +18,8 @@ export function initCommand(repoDir: string): string[] {
   if (!existsSync(gitignorePath)) {
     mkdirSync(gitignoreDir, { recursive: true });
     writeFileSync(gitignorePath, '*\n', 'utf8');
+    paths.push(gitignorePath);
   }
-  paths.push(gitignorePath);
 
   return paths;
 }
