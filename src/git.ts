@@ -102,6 +102,16 @@ export function modifiedOrDeletedFiles(worktreeDir: string): string[] {
   return result.stdout.trim().split('\n');
 }
 
+export function addedFiles(worktreeDir: string): string[] {
+  // Relies on diffStat's earlier `git add -A -N` call having already staged new files as intent-to-add
+  // (otherwise untracked files don't show up in `git diff ... HEAD` at all)
+  const result = run('git', ['diff', '--name-only', '--diff-filter=A', 'HEAD'], { cwd: worktreeDir });
+  if (!result.stdout.trim()) {
+    return [];
+  }
+  return result.stdout.trim().split('\n');
+}
+
 export function diffStat(
   worktreeDir: string,
   exclude: string[] = [],

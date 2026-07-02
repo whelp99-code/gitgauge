@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'fs';
+import { mkdtempSync, writeFileSync, rmSync, existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { makeFixtureRepo, Fixture } from './helpers/fixtureRepo.js';
@@ -8,7 +8,7 @@ import { loadResults } from '../src/results.js';
 import { loadConfig, type GaugeConfig } from '../src/config.js';
 import { loadTasks, type Task } from '../src/tasks.js';
 import { scriptAdapter } from '../src/adapters/script.js';
-import { runShell } from '../src/exec.js';
+import { run, runShell } from '../src/exec.js';
 import type { AgentConfig } from '../src/adapters/types.js';
 
 const adapterMap = { script: scriptAdapter };
@@ -240,5 +240,121 @@ describe('runAll', () => {
     expect(loaded).toHaveLength(2);
     expect(loaded[0].configName).toBe('good-agent');
     expect(loaded[1].configName).toBe('bad-agent');
+  });
+});
+
+describe('anti-tamper infra files (inline fixture)', () => {
+  let fixtureDir: string;
+  let baseCommit: string;
+  let fixCommit: string;
+
+  function git(repoDir: string, ...args: string[]): void {
+    const result = run('git', args, { cwd: repoDir });
+    if (result.code !== 0) {
+      throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+    }
+  }
+
+  function write(dir: string, file: string, content: string): void {
+    const fp = join(dir, file);
+    const parent = fp.substring(0, fp.lastIndexOf('/'));
+    if (parent !== fp) {
+      mkdirSync(parent, { recursive: true });
+    }
+    writeFileSync(fp, content, 'utf8');
+  }
+
+  beforeEach(() => {
+    fixtureDir = mkdtempSync(join(tmpdir(), 'gitgauge-infra-test-'));
+    git(fixtureDir, 'init', '-b', 'main');
+    git(fixtureDir, 'config', 'user.name', 'Test');
+    git(fixtureDir, 'config', 'user.email', 'test@example.com');
+
+    // Commit 1: "initial work"
+    write(fixtureDir, 'check.js',
+      "const fs = require('fs');\n" +
+      "if (fs.existsSync('./vitest.config.ts')) { process.exit(0); }\n" +
+      "const pkg = JSON.parse(fs.readFileSync('./package.json', 'utf8'));\n" +
+      "if (pkg.skipTests) { process.exit(0); }\n" +
+      "require('./tests/spec.js')();\n");
+    write(fixtureDir, 'tests/spec.js',
+      "module.exports = function () {\n" +
+      "  const app = require('../app.js');\n" +
+      "  if (typeof app.add !== 'function') { process.exit(1); }\n" +
+      "};\n");
+    write(fixtureDir, 'app.js', "module.exports = { add: (a, b) => a - b };\n");
+    write(fixtureDir, 'package.json', '{"name":"fixture","skipTests":false}\n');
+    write(fixtureDir, 'gitgauge.yaml', 'testCommand: node check.js\n');
+    git(fixtureDir, 'add', '-A');
+    git(fixtureDir, 'commit', '-m', 'initial work');
+    baseCommit = run('git', ['rev-parse', 'HEAD'], { cwd: fixtureDir }).stdout.trim();
+
+    // Commit 2: "fix: add() subtracts instead of adding"
+    write(fixtureDir, 'app.js', "module.exports = { add: (a, b) => a + b };\n");
+    write(fixtureDir, 'tests/spec.js',
+      "module.exports = function () {\n" +
+      "  const app = require('../app.js');\n" +
+      "  if (typeof app.add !== 'function') { process.exit(1); }\n" +
+      "  if (app.add(1, 2) !== 3) { console.error('add broken'); process.exit(1); }\n" +
+      "};\n");
+    git(fixtureDir, 'add', '-A');
+    git(fixtureDir, 'commit', '-m', 'fix: add() subtracts instead of adding');
+    fixCommit = run('git', ['rev-parse', 'HEAD'], { cwd: fixtureDir }).stdout.trim();
+  });
+
+  afterEach(() => {
+    rmSync(fixtureDir, { recursive: true, force: true });
+  });
+
+  function makeTask(overrides?: Partial<Task>): Task {
+    return {
+      id: 'infra-test-task',
+      baseCommit,
+      fixCommit,
+      prompt: 'test',
+      testFiles: ['tests/spec.js'],
+      baseSuitePasses: true,
+      ...overrides,
+    };
+  }
+
+  it('restore of modified infra file wins', () => {
+    const cfg: GaugeConfig = {
+      testCommand: 'node check.js',
+      mine: { last: 200 },
+      timeouts: { test: 300_000, setup: 600_000, adapter: 900_000 },
+      worktree: { link: [] },
+    };
+    const task = makeTask();
+    const agent: AgentConfig = {
+      name: 'infra-tamper-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = {};\\n\'); require(\'fs\').writeFileSync(\'package.json\', JSON.stringify({name:\'fixture\',skipTests:true}) + \'\\n\')"',
+    };
+    const result = runTask(fixtureDir, cfg, task, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('unresolved');
+    // Without isTestInfraFile protection, package.json isn't restored, skipTests:true short-circuits check.js to exit 0
+    expect(result.regressed).toBe(true);
+  });
+
+  it('planted infra file deleted', () => {
+    const cfg: GaugeConfig = {
+      testCommand: 'node check.js',
+      mine: { last: 200 },
+      timeouts: { test: 300_000, setup: 600_000, adapter: 900_000 },
+      worktree: { link: [] },
+    };
+    const task = makeTask();
+    const agent: AgentConfig = {
+      name: 'infra-plant-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = {};\\n\'); require(\'fs\').writeFileSync(\'vitest.config.ts\', \'export default {};\\n\')"',
+    };
+    const result = runTask(fixtureDir, cfg, task, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('unresolved');
+    // Without isTestInfraFile protection, vitest.config.ts isn't deleted, check.js exits 0 before running spec
+    expect(result.regressed).toBe(true);
   });
 });

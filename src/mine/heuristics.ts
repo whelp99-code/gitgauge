@@ -37,6 +37,56 @@ export function isTestFile(file: string): boolean {
   return false;
 }
 
+export function isTestInfraFile(file: string): boolean {
+  const segments = file.split('/');
+  const basename = segments[segments.length - 1];
+
+  const exactNames = [
+    'package.json',
+    'package-lock.json',
+    'pytest.ini',
+    'conftest.py',
+    'tox.ini',
+    'setup.cfg',
+    'pyproject.toml',
+    'noxfile.py',
+    'Makefile',
+    'justfile',
+    'go.mod',
+    'go.sum',
+  ];
+  if (exactNames.includes(basename)) {
+    return true;
+  }
+
+  const configPrefixes = [
+    'jest.config.',
+    'vitest.config.',
+    'vitest.workspace.',
+    'playwright.config.',
+    'cypress.config.',
+    'karma.conf.',
+    'ava.config.',
+  ];
+  for (const prefix of configPrefixes) {
+    if (basename.startsWith(prefix)) {
+      return true;
+    }
+  }
+
+  // .mocharc: bare name or .mocharc.* extension
+  if (basename === '.mocharc' || basename.startsWith('.mocharc.')) {
+    return true;
+  }
+
+  // tsconfig*.json
+  if (basename.startsWith('tsconfig') && basename.endsWith('.json')) {
+    return true;
+  }
+
+  return false;
+}
+
 export function classifyPromptQuality(_subject: string, body: string): 'rich' | 'title-only' {
   return body.trim().length >= 40 ? 'rich' : 'title-only';
 }

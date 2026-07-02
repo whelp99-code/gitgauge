@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isTestFile, classifyCommit, classifyPromptQuality } from '../src/mine/heuristics.js';
+import { isTestFile, classifyCommit, classifyPromptQuality, isTestInfraFile } from '../src/mine/heuristics.js';
 import type { CommitInfo } from '../src/git.js';
 
 function commit(sha: string, subject: string, body = ''): CommitInfo {
@@ -19,6 +19,27 @@ describe('isTestFile', () => {
     ['README.md', false],
   ])('should return %s for %s', (file, expected) => {
     expect(isTestFile(file)).toBe(expected);
+  });
+});
+
+describe('isTestInfraFile', () => {
+  it.each([
+    ['package.json', true],
+    ['web/package.json', true],
+    ['jest.config.mjs', true],
+    ['vitest.config.ts', true],
+    ['conftest.py', true],
+    ['src/tsconfig.build.json', true],
+    ['Makefile', true],
+    ['.mocharc.yml', true],
+    ['.mocharc', true],
+    ['app.js', false],
+    ['tests/spec.js', false],
+    ['config.ts', false],
+    ['package.json.bak', false],
+    ['makefile-notes.md', false],
+  ])('should return %s for %s', (file, expected) => {
+    expect(isTestInfraFile(file)).toBe(expected);
   });
 });
 
