@@ -1,0 +1,129 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'fs';
+import { join } from 'path';
+import { tmpdir } from 'os';
+import { makeFixtureRepo, Fixture } from './helpers/fixtureRepo.js';
+import { runTask, runAll } from '../src/runner.js';
+import { loadResults } from '../src/results.js';
+import { loadConfig, type GaugeConfig } from '../src/config.js';
+import { loadTasks, type Task } from '../src/tasks.js';
+import { scriptAdapter } from '../src/adapters/script.js';
+import type { AgentConfig } from '../src/adapters/types.js';
+
+const adapterMap = { script: scriptAdapter };
+
+describe('runTask', () => {
+  let fixture: Fixture;
+  let task: Task;
+
+  beforeEach(() => {
+    fixture = makeFixtureRepo();
+    task = {
+      id: 'test-task',
+      baseCommit: fixture.initialSha,
+      fixCommit: fixture.fixSha,
+      prompt: 'Fix the bug: add() subtracts instead of adding',
+      testFiles: ['tests/spec.js'],
+    };
+  });
+
+  afterEach(() => {
+    rmSync(fixture.dir, { recursive: true, force: true });
+  });
+
+  it('should return resolved for a good agent that applies the correct fix', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const agent: AgentConfig = {
+      name: 'good-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = { add: (a, b) => a + b };\\n\')"',
+    };
+    const result = runTask(fixture.dir, cfg, task, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('resolved');
+    expect(result.taskId).toBe(task.id);
+    expect(result.configName).toBe('good-agent');
+    expect(result.runId).toBe('run-1');
+    expect(result.wallTimeMs).toBeGreaterThan(0);
+    expect(result.costUsd).toBeNull();
+    expect(result.tokens).toBeNull();
+    expect(result.diffFiles).toBe(1);
+  });
+
+  it('should return unresolved when the agent writes wrong content', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const agent: AgentConfig = {
+      name: 'bad-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = { add: (a, b) => a - b };\\n\')"',
+    };
+    const result = runTask(fixture.dir, cfg, task, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('unresolved');
+  });
+
+  it('should return error when the agent command exits with non-zero', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const agent: AgentConfig = {
+      name: 'error-agent',
+      adapter: 'script',
+      command: 'exit 3',
+    };
+    const result = runTask(fixture.dir, cfg, task, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('error');
+    expect(result.error).toBeDefined();
+    expect(result.error!.length).toBeGreaterThan(0);
+    expect(result.error).toContain('3'); // exit code 3
+    expect(result.costUsd).toBeNull();
+    expect(result.tokens).toBeNull();
+    expect(result.diffFiles).toBe(0);
+    expect(result.diffInsertions).toBe(0);
+    expect(result.diffDeletions).toBe(0);
+  });
+});
+
+describe('runAll', () => {
+  let fixture: Fixture;
+  let task: Task;
+
+  beforeEach(() => {
+    fixture = makeFixtureRepo();
+    task = {
+      id: 'test-task',
+      baseCommit: fixture.initialSha,
+      fixCommit: fixture.fixSha,
+      prompt: 'Fix the bug',
+      testFiles: ['tests/spec.js'],
+    };
+  });
+
+  afterEach(() => {
+    rmSync(fixture.dir, { recursive: true, force: true });
+  });
+
+  it('should run 2 agents on 1 task and produce 2 results with correct configNames', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const goodAgent: AgentConfig = {
+      name: 'good-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = { add: (a, b) => a + b };\\n\')"',
+    };
+    const badAgent: AgentConfig = {
+      name: 'bad-agent',
+      adapter: 'script',
+      command: 'exit 1',
+    };
+
+    const results = runAll(fixture.dir, cfg, [task], [goodAgent, badAgent], adapterMap, 'run-all-1');
+    expect(results).toHaveLength(2);
+    expect(results[0].configName).toBe('good-agent');
+    expect(results[1].configName).toBe('bad-agent');
+
+    // Results should also be persisted
+    const loaded = loadResults(fixture.dir);
+    expect(loaded).toHaveLength(2);
+    expect(loaded[0].configName).toBe('good-agent');
+    expect(loaded[1].configName).toBe('bad-agent');
+  });
+});

@@ -1,0 +1,114 @@
+import type { GaugeConfig } from './config.js';
+import type { Task } from './tasks.js';
+import { addWorktree, removeWorktree } from './git.js';
+import { scoreWorktree } from './score.js';
+import { appendResult, type RunResult } from './results.js';
+import { runShell } from './exec.js';
+import type { AgentConfig, Adapter, AdapterError } from './adapters/types.js';
+
+export function runTask(
+  repoDir: string,
+  cfg: GaugeConfig,
+  task: Task,
+  agent: AgentConfig,
+  adapterMap: Record<string, Adapter>,
+  runId: string,
+): RunResult {
+  const worktreeDir = addWorktree(repoDir, task.baseCommit);
+  try {
+    // Setup step
+    if (cfg.setupCommand) {
+      const setupStart = Date.now();
+      const setupResult = runShell(cfg.setupCommand, { cwd: worktreeDir });
+      if (setupResult.code !== 0) {
+        return {
+          runId,
+          taskId: task.id,
+          configName: agent.name,
+          status: 'error',
+          wallTimeMs: Date.now() - setupStart,
+          costUsd: null,
+          tokens: null,
+          diffFiles: 0,
+          diffInsertions: 0,
+          diffDeletions: 0,
+          error: `setup command failed with exit code ${setupResult.code}: ${setupResult.stderr.slice(-200)}`,
+        };
+      }
+    }
+
+    // Look up adapter
+    const adapter = adapterMap[agent.adapter];
+    if (!adapter) {
+      throw new Error(`Unknown adapter: ${agent.adapter}`);
+    }
+
+    // Adapter run
+    const start = Date.now();
+    let outcome;
+    try {
+      outcome = adapter.run({
+        worktreeDir,
+        prompt: task.prompt,
+        config: agent,
+        timeoutMs: 900_000,
+      });
+    } catch (err) {
+      const wallTimeMs = Date.now() - start;
+      return {
+        runId,
+        taskId: task.id,
+        configName: agent.name,
+        status: 'error',
+        wallTimeMs,
+        costUsd: null,
+        tokens: null,
+        diffFiles: 0,
+        diffInsertions: 0,
+        diffDeletions: 0,
+        error: (err as Error).message,
+      };
+    }
+
+    const wallTimeMs = Date.now() - start;
+
+    // Score the result
+    const score = scoreWorktree(repoDir, worktreeDir, cfg, task);
+
+    return {
+      runId,
+      taskId: task.id,
+      configName: agent.name,
+      status: score.resolved ? 'resolved' : 'unresolved',
+      wallTimeMs,
+      costUsd: outcome.costUsd,
+      tokens: outcome.tokens,
+      diffFiles: score.diff.files,
+      diffInsertions: score.diff.insertions,
+      diffDeletions: score.diff.deletions,
+    };
+  } finally {
+    removeWorktree(repoDir, worktreeDir);
+  }
+}
+
+export function runAll(
+  repoDir: string,
+  cfg: GaugeConfig,
+  tasks: Task[],
+  agents: AgentConfig[],
+  adapterMap: Record<string, Adapter>,
+  runId: string,
+  onResult?: (r: RunResult) => void,
+): RunResult[] {
+  const results: RunResult[] = [];
+  for (const agent of agents) {
+    for (const task of tasks) {
+      const result = runTask(repoDir, cfg, task, agent, adapterMap, runId);
+      appendResult(repoDir, result);
+      onResult?.(result);
+      results.push(result);
+    }
+  }
+  return results;
+}
