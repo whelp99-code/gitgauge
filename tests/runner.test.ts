@@ -88,6 +88,7 @@ describe('runTask', () => {
       setupCommand: 'sleep 2',
       mine: { last: 200 },
       timeouts: { setup: 150, test: 300_000, adapter: 900_000 },
+      worktree: { link: [] },
     };
     const agent: AgentConfig = {
       name: 'good-agent',

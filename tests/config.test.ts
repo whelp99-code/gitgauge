@@ -81,6 +81,24 @@ describe('loadConfig', () => {
   });
 });
 
+describe('worktree config', () => {
+  it('defaults to { link: [] } when worktree key is missing from YAML', () => {
+    const dir = tmpRepoDir();
+    writeYaml(dir, 'testCommand: "npm test"\n');
+    const config = loadConfig(dir);
+    expect(config.worktree).toEqual({ link: [] });
+    rmSync(dir, { recursive: true });
+  });
+
+  it('roundtrips explicit worktree.link entries', () => {
+    const dir = tmpRepoDir();
+    writeYaml(dir, 'testCommand: "npm test"\nworktree:\n  link:\n    - node_modules\n    - .venv\n');
+    const config = loadConfig(dir);
+    expect(config.worktree.link).toEqual(['node_modules', '.venv']);
+    rmSync(dir, { recursive: true });
+  });
+});
+
 describe('defaultConfigYaml', () => {
   it('should return a string containing key fields', () => {
     const yaml = defaultConfigYaml();
@@ -89,5 +107,6 @@ describe('defaultConfigYaml', () => {
     expect(yaml).toContain('setupCommand');
     expect(yaml).toContain('mine');
     expect(yaml).toContain('timeouts');
+    expect(yaml).toContain('worktree');
   });
 });

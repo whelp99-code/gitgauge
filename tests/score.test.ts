@@ -8,7 +8,7 @@ import type { GaugeConfig } from '../src/config.js';
 import type { Task } from '../src/tasks.js';
 
 let fixture: Fixture;
-const cfg: GaugeConfig = { testCommand: 'node check.js', mine: { last: 200 }, timeouts: { test: 300_000, setup: 600_000, adapter: 900_000 } };
+const cfg: GaugeConfig = { testCommand: 'node check.js', mine: { last: 200 }, timeouts: { test: 300_000, setup: 600_000, adapter: 900_000 }, worktree: { link: [] } };
 
 beforeAll(() => {
   fixture = makeFixtureRepo();
@@ -72,6 +72,7 @@ describe('scoreWorktree', () => {
       testCommand: 'sleep 2',
       mine: { last: 200 },
       timeouts: { test: 150, setup: 600_000, adapter: 900_000 },
+      worktree: { link: [] },
     };
     try {
       const task: Task = {

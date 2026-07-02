@@ -20,6 +20,10 @@ export const ConfigSchema = z.object({
     })
     .optional()
     .default({ test: 300_000, setup: 600_000, adapter: 900_000 }),
+  worktree: z
+    .object({ link: z.array(z.string()).default([]) })
+    .optional()
+    .default({ link: [] }),
 });
 
 export interface GaugeConfig {
@@ -27,6 +31,7 @@ export interface GaugeConfig {
   setupCommand?: string;
   mine: { last: number };
   timeouts: { test: number; setup: number; adapter: number };
+  worktree: { link: string[] };
 }
 
 export function loadConfig(repoDir: string): GaugeConfig {
@@ -66,6 +71,8 @@ export function defaultConfigYaml(): string {
 #     test: (optional, default 300000) Timeout in ms for the test command
 #     setup: (optional, default 600000) Timeout in ms for the setup command
 #     adapter: (optional, default 900000) Timeout in ms for the adapter run
+#   worktree:
+#     link: (optional, default []) Directories to symlink into throwaway worktrees
 
 testCommand: ""
 # setupCommand: ""
@@ -75,5 +82,9 @@ testCommand: ""
 #   test: 300000
 #   setup: 600000
 #   adapter: 900000
+# worktree:
+#   link:
+#     - node_modules
+#     - .venv
 `;
 }

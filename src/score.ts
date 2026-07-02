@@ -17,7 +17,7 @@ export function scoreWorktree(
   task: Task,
 ): Score {
   // 1. Capture the agent's own diff FIRST (before test file overlay)
-  const diff = diffStat(worktreeDir);
+  const diff = diffStat(worktreeDir, cfg.worktree.link);
 
   // 2. Overlay the task's test files from the fix commit
   overlayFilesFromCommit(repoDir, worktreeDir, task.fixCommit, task.testFiles);

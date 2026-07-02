@@ -1,6 +1,7 @@
 import type { GaugeConfig } from '../config.js';
 import type { Candidate } from './heuristics.js';
 import { parentSha, addWorktree, removeWorktree } from '../git.js';
+import { linkIntoWorktree } from '../linkdeps.js';
 import { overlayFilesFromCommit } from '../overlay.js';
 import { runShell } from '../exec.js';
 
@@ -20,6 +21,7 @@ export function verifyCandidate(
   }
 
   const fixWt = addWorktree(repoDir, cand.sha);
+  linkIntoWorktree(repoDir, fixWt, cfg.worktree.link);
   try {
     if (cfg.setupCommand) {
       const setupResult = runShell(cfg.setupCommand, { cwd: fixWt, timeoutMs: cfg.timeouts.setup });
@@ -36,6 +38,7 @@ export function verifyCandidate(
   }
 
   const baseWt = addWorktree(repoDir, parent);
+  linkIntoWorktree(repoDir, baseWt, cfg.worktree.link);
   try {
     if (cfg.setupCommand) {
       const setupResult = runShell(cfg.setupCommand, { cwd: baseWt, timeoutMs: cfg.timeouts.setup });

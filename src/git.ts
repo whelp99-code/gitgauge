@@ -91,11 +91,18 @@ export function removeWorktree(repoDir: string, dir: string): void {
 
 export function diffStat(
   worktreeDir: string,
+  exclude: string[] = [],
 ): { files: number; insertions: number; deletions: number } {
   // Stage all changes including new untracked files (intent-to-add)
-  run('git', ['add', '-A', '-N'], { cwd: worktreeDir });
+  const addArgs = exclude.length > 0
+    ? ['add', '-A', '-N', '--', '.', ...exclude.map((e) => `:(exclude)${e}`)]
+    : ['add', '-A', '-N'];
+  run('git', addArgs, { cwd: worktreeDir });
 
-  const result = run('git', ['diff', '--shortstat', 'HEAD'], {
+  const diffArgs = exclude.length > 0
+    ? ['diff', '--shortstat', 'HEAD', '--', '.', ...exclude.map((e) => `:(exclude)${e}`)]
+    : ['diff', '--shortstat', 'HEAD'];
+  const result = run('git', diffArgs, {
     cwd: worktreeDir,
   });
 

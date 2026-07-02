@@ -1,6 +1,7 @@
 import type { GaugeConfig } from './config.js';
 import type { Task } from './tasks.js';
 import { addWorktree, removeWorktree } from './git.js';
+import { linkIntoWorktree } from './linkdeps.js';
 import { scoreWorktree } from './score.js';
 import { appendResult, type RunResult } from './results.js';
 import { runShell } from './exec.js';
@@ -15,6 +16,7 @@ export function runTask(
   runId: string,
 ): RunResult {
   const worktreeDir = addWorktree(repoDir, task.baseCommit);
+  linkIntoWorktree(repoDir, worktreeDir, cfg.worktree.link);
   try {
     // Setup step
     if (cfg.setupCommand) {
