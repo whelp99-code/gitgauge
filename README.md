@@ -75,6 +75,28 @@ Each candidate is then verified in throwaway git worktrees (created with `git wo
 
 Only candidates that fail before the fix and pass after it are saved as tasks (in `.gitgauge/tasks/`), each with an id derived from the commit sha and subject, the base and fix commit shas, a prompt built from the commit subject and body, and the list of test files to overlay when scoring an agent's attempt.
 
+### Prompt quality classification
+
+Each candidate commit body is classified as either **rich** (40 or more non-whitespace characters) or **title-only** (fewer than 40). The classification is stored on the saved task as `promptQuality` and reported in the `mine` command output so you can see how many tasks have substantive commit bodies versus minimal ones.
+
+The `--require-body` flag tells `gitgauge mine` to skip any candidate whose body is title-only before verification, saving the time and worktree overhead of verifying commits whose body text would make for a thin task prompt. Candidates skipped this way are still counted in the total candidates found; they are not counted as verified, rich, or title-only.
+
+### LLM prompt rewriting (experimental)
+
+By default a task prompt is simply `Fix the following bug:\n\n<subject>\n\n<body>`, which can contain spoilers — the commit message may describe exactly what changed and why. `--rewrite-prompts` passes the commit's subject, body, source diff, and test file contents to an LLM that produces a rewritten prompt describing only the symptom and expected behavior without revealing how the fix was implemented. This gives a more realistic evaluation of an agent's ability to diagnose a bug from scratch.
+
+When rewriting succeeds, the original (unrewritten) prompt is preserved on the task as `originalPrompt`. If the rewrite fails (the LLM call errors or returns unexpected output), the original prompt is kept as-is, a warning is logged, and mining continues — a rewrite failure is never fatal.
+
+Usage:
+
+```bash
+gitgauge mine --rewrite-prompts --rewrite-model haiku
+```
+
+`--rewrite-model` defaults to `haiku` (the fastest/cheapest Claude model) and is passed directly to the `claude` CLI's `--model` flag.
+
+**Requirements and costs:** This feature requires the `claude` CLI (`npm install -g @anthropic-ai/claude-code`) to be installed and available on PATH. Each rewrite invocation consumes tokens on the model you specify, so rewriting a large batch of tasks will incur token costs. Overriding the binary path is possible via the `GITGAUGE_CLAUDE_BIN` environment variable — this is primarily intended for internal testing and should not be needed in normal use.
+
 ## Metrics table
 
 `gitgauge report` prints one row per agent configuration (the latest run by default; pass `--all` to include every run recorded in `.gitgauge/`):

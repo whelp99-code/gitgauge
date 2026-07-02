@@ -26,10 +26,18 @@ program
   .command('mine')
   .description('Mine fail-to-pass tasks from git history')
   .option('--last <n>', 'Number of recent commits to scan', parseInt)
-  .action((opts: { last?: number }) => {
+  .option('--require-body', 'Skip candidates whose commit body is empty or too short (title-only)')
+  .option('--rewrite-prompts', 'Rewrite task prompts using an LLM to reduce spoilers')
+  .option('--rewrite-model <model>', 'Model to use for prompt rewriting (default: haiku)')
+  .action((opts: { last?: number; requireBody?: boolean; rewritePrompts?: boolean; rewriteModel?: string }) => {
     try {
-      const result = mineCommand(process.cwd(), { last: opts.last }, console.log);
-      console.log(`\nMining complete: ${result.candidates} candidates, ${result.verified} verified.`);
+      const result = mineCommand(process.cwd(), {
+        last: opts.last,
+        requireBody: opts.requireBody,
+        rewritePrompts: opts.rewritePrompts,
+        rewriteModel: opts.rewriteModel,
+      }, console.log);
+      console.log(`\nMining complete: ${result.candidates} candidates, ${result.verified} verified, ${result.rich} rich, ${result.titleOnly} title-only.`);
     } catch (err) {
       console.error((err as Error).message);
       process.exit(1);

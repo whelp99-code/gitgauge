@@ -9,6 +9,8 @@ export interface Task {
   prompt: string;
   testFiles: string[];
   baseSuitePasses?: boolean;
+  promptQuality?: 'rich' | 'title-only';
+  originalPrompt?: string;
 }
 
 export function makeTaskId(sha: string, subject: string): string {

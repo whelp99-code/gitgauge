@@ -65,6 +65,11 @@ export function parentSha(repoDir: string, sha: string): string | null {
   return result.stdout.trim();
 }
 
+export function showCommitDiff(repoDir: string, sha: string, files: string[]): string {
+  const result = run('git', ['show', sha, '--', ...files], { cwd: repoDir });
+  return result.stdout;
+}
+
 export function addWorktree(repoDir: string, sha: string): string {
   const worktreeDir = mkdtempSync(join(tmpdir(), 'gitgauge-worktree-'));
   const result = run('git', [

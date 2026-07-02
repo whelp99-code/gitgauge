@@ -72,6 +72,32 @@ describe('mineCommand', () => {
     expect(tasks).toHaveLength(1);
     expect(tasks[0].fixCommit).toBe(fixture.fixSha);
   });
+
+  it('should report promptQuality and counts for the mined task', () => {
+    const result = mineCommand(fixture.dir, {}, () => {});
+    expect(result.candidates).toBe(1);
+    expect(result.verified).toBe(1);
+    expect(result.rich).toBe(0);
+    expect(result.titleOnly).toBe(1);
+
+    const tasks = loadTasks(fixture.dir);
+    expect(tasks[0].promptQuality).toBe('title-only');
+  });
+
+  it('should skip title-only tasks when requireBody is true', () => {
+    const logs: string[] = [];
+    const result = mineCommand(fixture.dir, { requireBody: true }, (s) => logs.push(s));
+    expect(result.candidates).toBe(1);
+    expect(result.verified).toBe(0);
+    expect(result.rich).toBe(0);
+    expect(result.titleOnly).toBe(0);
+
+    const tasks = loadTasks(fixture.dir);
+    expect(tasks).toHaveLength(0);
+
+    const skipLogs = logs.filter((l) => l.includes('Skipped (title-only)'));
+    expect(skipLogs.length).toBeGreaterThanOrEqual(1);
+  });
 });
 
 describe('runCommand and reportCommand', () => {

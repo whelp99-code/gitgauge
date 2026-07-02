@@ -37,6 +37,10 @@ export function isTestFile(file: string): boolean {
   return false;
 }
 
+export function classifyPromptQuality(_subject: string, body: string): 'rich' | 'title-only' {
+  return body.trim().length >= 40 ? 'rich' : 'title-only';
+}
+
 export function classifyCommit(
   c: CommitInfo,
   files: string[],

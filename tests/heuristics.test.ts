@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isTestFile, classifyCommit } from '../src/mine/heuristics.js';
+import { isTestFile, classifyCommit, classifyPromptQuality } from '../src/mine/heuristics.js';
 import type { CommitInfo } from '../src/git.js';
 
 function commit(sha: string, subject: string, body = ''): CommitInfo {
@@ -105,5 +105,18 @@ describe('classifyCommit', () => {
   it('should return null for "docs: fix typo in readme" — docs type takes priority over fix keyword', () => {
     const c = commit('docs01', 'docs: fix typo in readme', '');
     expect(classifyCommit(c, ['app.js', 'tests/spec.js'])).toBeNull();
+  });
+});
+
+describe('classifyPromptQuality', () => {
+  it.each([
+    ['empty body', '', 'title-only'],
+    ['body shorter than 40 chars', 'a'.repeat(39), 'title-only'],
+    ['body of exactly 40 chars', 'a'.repeat(40), 'rich'],
+    ['body longer than 40 chars', 'a'.repeat(60), 'rich'],
+    ['whitespace-only body (spaces)', '   ', 'title-only'],
+    ['whitespace-only body (newlines)', '\n\n\n', 'title-only'],
+  ])('should return %s for %s', (_label, body, expected) => {
+    expect(classifyPromptQuality('subject', body)).toBe(expected);
   });
 });
