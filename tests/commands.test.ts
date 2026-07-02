@@ -14,34 +14,34 @@ describe('initCommand', () => {
   let repoDir: string;
 
   beforeEach(() => {
-    repoDir = mkdtempSync(join(tmpdir(), 'agentgauge-cmd-init-'));
+    repoDir = mkdtempSync(join(tmpdir(), 'gitgauge-cmd-init-'));
   });
 
   afterEach(() => {
     rmSync(repoDir, { recursive: true, force: true });
   });
 
-  it('should create agentgauge.yaml and .agentgauge/.gitignore', () => {
+  it('should create gitgauge.yaml and .gitgauge/.gitignore', () => {
     const paths = initCommand(repoDir);
     expect(paths).toHaveLength(2);
 
-    const yamlPath = join(repoDir, 'agentgauge.yaml');
-    const gitignorePath = join(repoDir, '.agentgauge', '.gitignore');
+    const yamlPath = join(repoDir, 'gitgauge.yaml');
+    const gitignorePath = join(repoDir, '.gitgauge', '.gitignore');
 
     expect(existsSync(yamlPath)).toBe(true);
     expect(existsSync(gitignorePath)).toBe(true);
     expect(readFileSync(gitignorePath, 'utf8')).toBe('*\n');
   });
 
-  it('should be idempotent — not overwrite existing agentgauge.yaml', () => {
-    const yamlPath = join(repoDir, 'agentgauge.yaml');
+  it('should be idempotent — not overwrite existing gitgauge.yaml', () => {
+    const yamlPath = join(repoDir, 'gitgauge.yaml');
     const customContent = 'testCommand: "echo custom"\n';
     writeFileSync(yamlPath, customContent, 'utf8');
 
     const paths = initCommand(repoDir);
     const content = readFileSync(yamlPath, 'utf8');
     expect(content).toBe(customContent);
-    expect(paths).toEqual([join(repoDir, '.agentgauge', '.gitignore')]);
+    expect(paths).toEqual([join(repoDir, '.gitgauge', '.gitignore')]);
   });
 
   it('should return no paths on second call', () => {
@@ -81,7 +81,7 @@ describe('runCommand and reportCommand', () => {
 
   beforeEach(() => {
     fixture = makeFixtureRepo();
-    agentConfigDir = mkdtempSync(join(tmpdir(), 'agentgauge-agent-cfg-'));
+    agentConfigDir = mkdtempSync(join(tmpdir(), 'gitgauge-agent-cfg-'));
     agentConfigPath = join(agentConfigDir, 'good-agent.yaml');
     // Use quoted YAML for the command value to avoid YAML interpreting { } as flow mappings
     const yamlContent = `name: test-agent

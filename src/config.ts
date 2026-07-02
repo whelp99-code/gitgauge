@@ -30,25 +30,25 @@ export interface GaugeConfig {
 }
 
 export function loadConfig(repoDir: string): GaugeConfig {
-  const filePath = join(repoDir, 'agentgauge.yaml');
+  const filePath = join(repoDir, 'gitgauge.yaml');
   let raw: string;
   try {
     raw = readFileSync(filePath, 'utf8');
   } catch {
     throw new Error(
-      `agentgauge.yaml not found at ${filePath}. Run 'agentgauge init' to create one.`,
+      `gitgauge.yaml not found at ${filePath}. Run 'gitgauge init' to create one.`,
     );
   }
 
   const parsed = parseYaml(raw);
   if (typeof parsed !== 'object' || parsed === null) {
-    throw new Error('agentgauge.yaml must contain a YAML object');
+    throw new Error('gitgauge.yaml must contain a YAML object');
   }
 
   const result = ConfigSchema.safeParse(parsed);
   if (!result.success) {
     throw new Error(
-      `agentgauge.yaml validation error: ${result.error.message}`,
+      `gitgauge.yaml validation error: ${result.error.message}`,
     );
   }
 
@@ -56,7 +56,7 @@ export function loadConfig(repoDir: string): GaugeConfig {
 }
 
 export function defaultConfigYaml(): string {
-  return `# agentgauge configuration
+  return `# gitgauge configuration
 # Fields:
 #   testCommand: (required) Shell command to run tests, e.g. "npm test"
 #   setupCommand: (optional) Shell command to run before the test command, e.g. "npm install"

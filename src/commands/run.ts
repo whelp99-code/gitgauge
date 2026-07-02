@@ -21,7 +21,7 @@ export function runCommand(
   }
 
   if (tasks.length === 0) {
-    throw new Error('No tasks found. Run `agentgauge mine` first.');
+    throw new Error('No tasks found. Run `gitgauge mine` first.');
   }
 
   const agents = opts.configs.map((file) => loadAgentConfig(file));

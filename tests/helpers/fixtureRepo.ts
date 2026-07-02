@@ -27,7 +27,7 @@ function write(dir: string, file: string, content: string): void {
 }
 
 export function makeFixtureRepo(): Fixture {
-  const dir = mkdtempSync(join(tmpdir(), 'agentgauge-fixture-'));
+  const dir = mkdtempSync(join(tmpdir(), 'gitgauge-fixture-'));
   git(dir, 'init', '-b', 'main');
   git(dir, 'config', 'user.name', 'Test');
   git(dir, 'config', 'user.email', 'test@example.com');
@@ -41,7 +41,7 @@ export function makeFixtureRepo(): Fixture {
     `module.exports = function () {\n  const app = require('../app.js');\n  if (typeof app.add !== 'function') { process.exit(1); }\n};\n`,
   );
   write(dir, 'app.js', `module.exports = { add: (a, b) => a - b };\n`);
-  write(dir, 'agentgauge.yaml', `testCommand: node check.js\n`);
+  write(dir, 'gitgauge.yaml', `testCommand: node check.js\n`);
   git(dir, 'add', '-A');
   git(dir, 'commit', '-m', 'initial work');
 
@@ -62,7 +62,7 @@ export function makeFixtureRepo(): Fixture {
   const fixSha = fixResult.stdout.trim();
 
   // Commit 3: "docs: update readme"
-  write(dir, 'README.md', `# Test Fixture\n\nA fixture repo for agentgauge tests.\n`);
+  write(dir, 'README.md', `# Test Fixture\n\nA fixture repo for gitgauge tests.\n`);
   git(dir, 'add', '-A');
   git(dir, 'commit', '-m', 'docs: update readme');
 

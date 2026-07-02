@@ -66,7 +66,7 @@ export function parentSha(repoDir: string, sha: string): string | null {
 }
 
 export function addWorktree(repoDir: string, sha: string): string {
-  const worktreeDir = mkdtempSync(join(tmpdir(), 'agentgauge-worktree-'));
+  const worktreeDir = mkdtempSync(join(tmpdir(), 'gitgauge-worktree-'));
   const result = run('git', [
     'worktree', 'add', '--detach', worktreeDir, sha,
   ], { cwd: repoDir });

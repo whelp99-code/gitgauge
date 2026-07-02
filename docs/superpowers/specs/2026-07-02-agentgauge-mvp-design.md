@@ -1,7 +1,7 @@
 # agentgauge MVP Design
 
 Date: 2026-07-02
-Status: Draft (working name `agentgauge` — final name pending collision check; "AgentBench" is taken by THUDM)
+Status: Draft (working name `agentgauge` — final name pending collision check; "AgentBench" is taken by THUDM). Update 2026-07-02: name finalized as `gitgauge` — `agentgauge` is squatted on npm.
 
 ## Problem
 

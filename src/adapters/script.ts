@@ -7,7 +7,7 @@ export const scriptAdapter: Adapter = {
     const result = runShell(input.config.command!, {
       cwd: input.worktreeDir,
       timeoutMs: input.timeoutMs,
-      env: { ...process.env, AGENTGAUGE_PROMPT: input.prompt },
+      env: { ...process.env, GITGAUGE_PROMPT: input.prompt },
     });
     if (result.timedOut || result.code !== 0) {
       const stderrTail = result.stderr.slice(-200);

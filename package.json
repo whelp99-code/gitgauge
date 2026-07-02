@@ -1,10 +1,10 @@
 {
-  "name": "agentgauge",
+  "name": "gitgauge",
   "version": "0.0.1",
   "private": true,
   "type": "module",
   "bin": {
-    "agentgauge": "./dist/cli.js"
+    "gitgauge": "./dist/cli.js"
   },
   "scripts": {
     "test": "vitest run",

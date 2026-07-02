@@ -8,7 +8,7 @@ import { scriptAdapter } from '../src/adapters/script.js';
 import { buildClaudeArgs, parseClaudeJson } from '../src/adapters/claudeCode.js';
 
 function tmpDir(): string {
-  return mkdtempSync(join(tmpdir(), 'agentgauge-adapters-'));
+  return mkdtempSync(join(tmpdir(), 'gitgauge-adapters-'));
 }
 
 describe('loadAgentConfig', () => {
@@ -59,14 +59,14 @@ describe('loadAgentConfig', () => {
 });
 
 describe('scriptAdapter', () => {
-  it('should write AGENTGAUGE_PROMPT to a file via command', () => {
+  it('should write GITGAUGE_PROMPT to a file via command', () => {
     const dir = tmpDir();
     try {
       const prompt = 'hello from script adapter test';
       const result = scriptAdapter.run({
         worktreeDir: dir,
         prompt,
-        config: { name: 'test-script', adapter: 'script', command: `node -e "require('fs').writeFileSync('marker.txt', process.env.AGENTGAUGE_PROMPT)"` },
+        config: { name: 'test-script', adapter: 'script', command: `node -e "require('fs').writeFileSync('marker.txt', process.env.GITGAUGE_PROMPT)"` },
         timeoutMs: 5000,
       });
       expect(result.costUsd).toBeNull();

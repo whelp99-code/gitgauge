@@ -6,7 +6,7 @@ import { makeTaskId, saveTask, loadTasks } from '../src/tasks.js';
 import type { Task } from '../src/tasks.js';
 
 function tmpDir(): string {
-  return mkdtempSync(join(tmpdir(), 'agentgauge-tasks-test-'));
+  return mkdtempSync(join(tmpdir(), 'gitgauge-tasks-test-'));
 }
 
 describe('makeTaskId', () => {

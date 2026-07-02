@@ -16,14 +16,14 @@ export interface RunResult {
 }
 
 export function appendResult(repoDir: string, r: RunResult): void {
-  const resultsDir = join(repoDir, '.agentgauge');
+  const resultsDir = join(repoDir, '.gitgauge');
   mkdirSync(resultsDir, { recursive: true });
   const filePath = join(resultsDir, 'results.jsonl');
   appendFileSync(filePath, JSON.stringify(r) + '\n', 'utf8');
 }
 
 export function loadResults(repoDir: string): RunResult[] {
-  const filePath = join(repoDir, '.agentgauge', 'results.jsonl');
+  const filePath = join(repoDir, '.gitgauge', 'results.jsonl');
   if (!existsSync(filePath)) {
     return [];
   }

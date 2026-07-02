@@ -5,15 +5,15 @@ import { defaultConfigYaml } from '../config.js';
 export function initCommand(repoDir: string): string[] {
   const paths: string[] = [];
 
-  // agentgauge.yaml
-  const yamlPath = join(repoDir, 'agentgauge.yaml');
+  // gitgauge.yaml
+  const yamlPath = join(repoDir, 'gitgauge.yaml');
   if (!existsSync(yamlPath)) {
     writeFileSync(yamlPath, defaultConfigYaml(), 'utf8');
     paths.push(yamlPath);
   }
 
-  // .agentgauge/.gitignore
-  const gitignoreDir = join(repoDir, '.agentgauge');
+  // .gitgauge/.gitignore
+  const gitignoreDir = join(repoDir, '.gitgauge');
   const gitignorePath = join(gitignoreDir, '.gitignore');
   if (!existsSync(gitignorePath)) {
     mkdirSync(gitignoreDir, { recursive: true });

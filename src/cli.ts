@@ -4,11 +4,11 @@ import { mineCommand } from './commands/mine.js';
 import { runCommand } from './commands/run.js';
 import { reportCommand } from './commands/report.js';
 
-const program = new Command('agentgauge');
+const program = new Command('gitgauge');
 
 program
   .command('init')
-  .description('Initialize agentgauge configuration file')
+  .description('Initialize gitgauge configuration file')
   .action(() => {
     try {
       const paths = initCommand(process.cwd());

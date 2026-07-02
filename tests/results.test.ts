@@ -6,7 +6,7 @@ import { appendResult, loadResults } from '../src/results.js';
 import type { RunResult } from '../src/results.js';
 
 function tmpDir(): string {
-  return mkdtempSync(join(tmpdir(), 'agentgauge-results-'));
+  return mkdtempSync(join(tmpdir(), 'gitgauge-results-'));
 }
 
 describe('appendResult / loadResults', () => {
@@ -51,7 +51,7 @@ describe('appendResult / loadResults', () => {
     }
   });
 
-  it('should return [] when .agentgauge/results.jsonl does not exist', () => {
+  it('should return [] when .gitgauge/results.jsonl does not exist', () => {
     const repoDir = tmpDir();
     try {
       const loaded = loadResults(repoDir);

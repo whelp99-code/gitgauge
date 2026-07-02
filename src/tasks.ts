@@ -22,7 +22,7 @@ export function makeTaskId(sha: string, subject: string): string {
 }
 
 export function saveTask(repoDir: string, t: Task): string {
-  const tasksDir = join(repoDir, '.agentgauge', 'tasks');
+  const tasksDir = join(repoDir, '.gitgauge', 'tasks');
   mkdirSync(tasksDir, { recursive: true });
   const filePath = join(tasksDir, `${t.id}.yaml`);
   writeFileSync(filePath, stringifyYaml(t), 'utf8');
@@ -30,7 +30,7 @@ export function saveTask(repoDir: string, t: Task): string {
 }
 
 export function loadTasks(repoDir: string): Task[] {
-  const tasksDir = join(repoDir, '.agentgauge', 'tasks');
+  const tasksDir = join(repoDir, '.gitgauge', 'tasks');
   if (!existsSync(tasksDir)) {
     return [];
   }

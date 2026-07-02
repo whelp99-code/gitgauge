@@ -5,12 +5,12 @@ import { tmpdir } from 'os';
 import { loadConfig, defaultConfigYaml, ConfigSchema } from '../src/config.js';
 
 function tmpRepoDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'agentgauge-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'gitgauge-test-'));
   return dir;
 }
 
 function writeYaml(dir: string, content: string): void {
-  writeFileSync(join(dir, 'agentgauge.yaml'), content, 'utf8');
+  writeFileSync(join(dir, 'gitgauge.yaml'), content, 'utf8');
 }
 
 describe('ConfigSchema', () => {
@@ -41,9 +41,9 @@ describe('loadConfig', () => {
     rmSync(dir, { recursive: true });
   });
 
-  it('should throw an error containing "agentgauge.yaml" when file is missing', () => {
+  it('should throw an error containing "gitgauge.yaml" when file is missing', () => {
     const dir = tmpRepoDir();
-    expect(() => loadConfig(dir)).toThrow(/agentgauge\.yaml/);
+    expect(() => loadConfig(dir)).toThrow(/gitgauge\.yaml/);
     rmSync(dir, { recursive: true });
   });
 
