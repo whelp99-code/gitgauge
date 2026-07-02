@@ -28,6 +28,7 @@ describe('verifyCandidate', () => {
     };
     const result = verifyCandidate(fixture.dir, cfg, candidate);
     expect(result.ok).toBe(true);
+    expect(result.baseSuitePasses).toBe(true);
   });
 
   it('should reject when tests already pass at base (no overlay needed)', () => {

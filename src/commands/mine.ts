@@ -38,6 +38,7 @@ export function mineCommand(
       fixCommit: candidate.sha,
       prompt: `Fix the following bug:\n\n${candidate.subject}\n\n${candidate.body}`.trim(),
       testFiles: candidate.testFiles,
+      baseSuitePasses: verifyResult.baseSuitePasses,
     };
     saveTask(repoDir, task);
     log(`  Verified and saved as task ${task.id}`);

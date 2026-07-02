@@ -15,6 +15,7 @@ function baseResult(configName: string): RunResult {
     diffFiles: 1,
     diffInsertions: 10,
     diffDeletions: 2,
+    regressed: null,
   };
 }
 
@@ -82,14 +83,15 @@ describe('summarize', () => {
 describe('renderTable', () => {
   it('should include header tokens and formatted rows', () => {
     const rows: SummaryRow[] = [
-      { config: 'alpha', total: 2, resolved: 2, errors: 0, avgCostUsd: 0.15, avgWallTimeMs: 200, avgDiffLines: 8 },
-      { config: 'beta', total: 2, resolved: 1, errors: 1, avgCostUsd: null, avgWallTimeMs: 300, avgDiffLines: 1.5 },
+      { config: 'alpha', total: 2, resolved: 2, errors: 0, avgCostUsd: 0.15, avgWallTimeMs: 200, avgDiffLines: 8, regressions: 0, regressionsUnknown: false },
+      { config: 'beta', total: 2, resolved: 1, errors: 1, avgCostUsd: null, avgWallTimeMs: 300, avgDiffLines: 1.5, regressions: 0, regressionsUnknown: true },
     ];
 
     const table = renderTable(rows);
     expect(table).toContain('CONFIG');
     expect(table).toContain('RESOLVED');
     expect(table).toContain('ERRORS');
+    expect(table).toContain('REGRESS');
     expect(table).toContain('AVG COST');
     expect(table).toContain('AVG TIME');
     expect(table).toContain('AVG DIFF');
@@ -102,6 +104,10 @@ describe('renderTable', () => {
     expect(table).toContain('$0.15');
     expect(table).toContain('-'); // null cost
 
+    // Check regress column: alpha has known non-null with 0 regressions, beta is all-null
+    expect(table).toContain('  0 ');
+    expect(table).toContain('  - ');
+
     // Check that line splitting yields consistent alignment
     const lines = table.split('\n').filter(Boolean);
     expect(lines.length).toBe(3); // header + 2 data rows
@@ -110,7 +116,36 @@ describe('renderTable', () => {
     // This is a loose check — just ensure each row has the minimum number of space-delimited columns
     for (const line of lines) {
       const parts = line.trim().split(/\s+/);
-      expect(parts.length).toBeGreaterThanOrEqual(6);
+      expect(parts.length).toBeGreaterThanOrEqual(7);
     }
+  });
+
+  it('should render REGRESS column with counts and dashes correctly', () => {
+    // alpha: mixed regressed values (some true, some false, some null)
+    // beta: all null
+    const alphaResults: RunResult[] = [
+      { ...baseResult('alpha'), regressed: true },
+      { ...baseResult('alpha'), regressed: false },
+      { ...baseResult('alpha'), regressed: null },
+    ];
+    const betaResults: RunResult[] = [
+      { ...baseResult('beta'), regressed: null },
+      { ...baseResult('beta'), regressed: null },
+    ];
+
+    const rows = summarize([...alphaResults, ...betaResults]);
+    expect(rows).toHaveLength(2);
+
+    const alphaRow = rows.find((r) => r.config === 'alpha')!;
+    const betaRow = rows.find((r) => r.config === 'beta')!;
+
+    expect(alphaRow.regressions).toBe(1); // exactly 1 true
+    expect(alphaRow.regressionsUnknown).toBe(false);
+    expect(betaRow.regressions).toBe(0); // none true (all null)
+    expect(betaRow.regressionsUnknown).toBe(true);
+
+    const table = renderTable(rows);
+    expect(table).toContain('1'); // alpha's regress count
+    expect(table).toContain('-'); // beta's regress shows dash
   });
 });

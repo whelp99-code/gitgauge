@@ -24,6 +24,7 @@ describe('appendResult / loadResults', () => {
         diffFiles: 2,
         diffInsertions: 30,
         diffDeletions: 10,
+        regressed: null,
       };
       const r2: RunResult = {
         runId: 'run-1',
@@ -36,6 +37,7 @@ describe('appendResult / loadResults', () => {
         diffFiles: 1,
         diffInsertions: 5,
         diffDeletions: 0,
+        regressed: null,
         error: 'something went wrong',
       };
 
@@ -56,6 +58,35 @@ describe('appendResult / loadResults', () => {
     try {
       const loaded = loadResults(repoDir);
       expect(loaded).toEqual([]);
+    } finally {
+      rmSync(repoDir, { recursive: true, force: true });
+    }
+  });
+
+  it('should default regressed to null when loading old-format lines without the field', () => {
+    const repoDir = tmpDir();
+    try {
+      const oldLine = JSON.stringify({
+        runId: 'old-run',
+        taskId: 'old-task',
+        configName: 'old-agent',
+        status: 'resolved',
+        wallTimeMs: 999,
+        costUsd: null,
+        tokens: null,
+        diffFiles: 0,
+        diffInsertions: 0,
+        diffDeletions: 0,
+        // regressed key is intentionally missing — simulates a line written before this field existed
+      });
+      const { mkdirSync, writeFileSync } = require('fs');
+      const { join } = require('path');
+      mkdirSync(join(repoDir, '.gitgauge'), { recursive: true });
+      writeFileSync(join(repoDir, '.gitgauge', 'results.jsonl'), oldLine + '\n', 'utf8');
+
+      const loaded = loadResults(repoDir);
+      expect(loaded).toHaveLength(1);
+      expect(loaded[0].regressed).toBeNull();
     } finally {
       rmSync(repoDir, { recursive: true, force: true });
     }

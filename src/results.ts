@@ -12,7 +12,9 @@ export interface RunResult {
   diffFiles: number;
   diffInsertions: number;
   diffDeletions: number;
+  regressed: boolean | null;
   error?: string;
+  regressionOutput?: string;
 }
 
 export function appendResult(repoDir: string, r: RunResult): void {
@@ -29,5 +31,8 @@ export function loadResults(repoDir: string): RunResult[] {
   }
   const content = readFileSync(filePath, 'utf8');
   const lines = content.split('\n').filter((l) => l.trim().length > 0);
-  return lines.map((line) => JSON.parse(line) as RunResult);
+  return lines.map((line) => {
+    const parsed = JSON.parse(line) as RunResult;
+    return { ...parsed, regressed: parsed.regressed ?? null };
+  });
 }

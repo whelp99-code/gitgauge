@@ -8,6 +8,7 @@ import { runShell } from '../exec.js';
 export interface VerifyResult {
   ok: boolean;
   reason?: string;
+  baseSuitePasses?: boolean;
 }
 
 export function verifyCandidate(
@@ -46,12 +47,16 @@ export function verifyCandidate(
         return { ok: false, reason: 'setup failed at base' };
       }
     }
+    // Record whether the base commit's own test suite passes (without any overlay)
+    const baseSuiteResult = runShell(cfg.testCommand, { cwd: baseWt, timeoutMs: cfg.timeouts.test });
+    const baseSuitePasses = baseSuiteResult.code === 0;
+
     overlayFilesFromCommit(repoDir, baseWt, cand.sha, cand.testFiles);
     const baseTestResult = runShell(cfg.testCommand, { cwd: baseWt, timeoutMs: cfg.timeouts.test });
     if (baseTestResult.code === 0) {
       return { ok: false, reason: 'tests already pass at base' };
     }
-    return { ok: true };
+    return { ok: true, baseSuitePasses };
   } finally {
     removeWorktree(repoDir, baseWt);
   }

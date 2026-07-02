@@ -137,6 +137,7 @@ command: "node -e \\"require('fs').writeFileSync('app.js','module.exports = { ad
       diffFiles: 0,
       diffInsertions: 0,
       diffDeletions: 0,
+      regressed: null,
     });
 
     // Second run (real)

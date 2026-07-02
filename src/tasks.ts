@@ -8,6 +8,7 @@ export interface Task {
   fixCommit: string;
   prompt: string;
   testFiles: string[];
+  baseSuitePasses?: boolean;
 }
 
 export function makeTaskId(sha: string, subject: string): string {

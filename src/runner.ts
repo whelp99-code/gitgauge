@@ -34,6 +34,7 @@ export function runTask(
           diffFiles: 0,
           diffInsertions: 0,
           diffDeletions: 0,
+          regressed: null,
           error: `setup command timed out after ${cfg.timeouts.setup}ms`,
         };
       }
@@ -49,6 +50,7 @@ export function runTask(
           diffFiles: 0,
           diffInsertions: 0,
           diffDeletions: 0,
+          regressed: null,
           error: `setup command failed with exit code ${setupResult.code}: ${setupResult.stderr.slice(-200)}`,
         };
       }
@@ -83,6 +85,7 @@ export function runTask(
         diffFiles: 0,
         diffInsertions: 0,
         diffDeletions: 0,
+        regressed: null,
         error: (err as Error).message,
       };
     }
@@ -103,6 +106,8 @@ export function runTask(
       diffFiles: score.diff.files,
       diffInsertions: score.diff.insertions,
       diffDeletions: score.diff.deletions,
+      regressed: score.regressed,
+      ...(score.regressionOutput !== undefined ? { regressionOutput: score.regressionOutput } : {}),
     };
   } finally {
     removeWorktree(repoDir, worktreeDir);

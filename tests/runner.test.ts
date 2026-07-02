@@ -82,6 +82,77 @@ describe('runTask', () => {
     expect(result.diffDeletions).toBe(0);
   });
 
+  it('should return regressed=false for a good agent when task has baseSuitePasses=true', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const taskWithBaseInfo: Task = {
+      ...task,
+      baseSuitePasses: true,
+    };
+    const agent: AgentConfig = {
+      name: 'good-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = { add: (a, b) => a + b };\\n\')"',
+    };
+    const result = runTask(fixture.dir, cfg, taskWithBaseInfo, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('resolved');
+    expect(result.regressed).toBe(false);
+  });
+
+  it('should return regressed=true for an agent that breaks the base suite', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const taskWithBaseInfo: Task = {
+      ...task,
+      baseSuitePasses: true,
+    };
+    const agent: AgentConfig = {
+      name: 'bad-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = {};\\n\')"',
+    };
+    const result = runTask(fixture.dir, cfg, taskWithBaseInfo, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('unresolved');
+    expect(result.regressed).toBe(true);
+    expect(result.regressionOutput).toBeDefined();
+    // regressionOutput is a string (possibly empty when the test suite exits silently)
+  });
+
+  it('should detect regression even when agent tampers with test files (anti-tamper)', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const taskWithBaseInfo: Task = {
+      ...task,
+      baseSuitePasses: true,
+    };
+    const agent: AgentConfig = {
+      name: 'tamper-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = {};\\n\'); require(\'fs\').writeFileSync(\'tests/spec.js\', \'module.exports = () => {};\\n\')"',
+    };
+    const result = runTask(fixture.dir, cfg, taskWithBaseInfo, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('unresolved');
+    // The test-file restore step must win over the agent's tamper — regression still detected
+    expect(result.regressed).toBe(true);
+  });
+
+  it('should return regressed=null when task has no baseSuitePasses info', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const taskNoBaseInfo: Task = {
+      ...task,
+      // baseSuitePasses intentionally undefined
+    };
+    const agent: AgentConfig = {
+      name: 'good-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = { add: (a, b) => a + b };\\n\')"',
+    };
+    const result = runTask(fixture.dir, cfg, taskNoBaseInfo, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('resolved');
+    expect(result.regressed).toBeNull();
+  });
+
   it('should return error when setup command times out and clean up the worktree', () => {
     const cfg: GaugeConfig = {
       testCommand: 'node check.js',

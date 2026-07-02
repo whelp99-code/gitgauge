@@ -8,6 +8,8 @@ export interface SummaryRow {
   avgCostUsd: number | null;
   avgWallTimeMs: number;
   avgDiffLines: number;
+  regressions: number;
+  regressionsUnknown: boolean;
 }
 
 export function summarize(results: RunResult[]): SummaryRow[] {
@@ -42,6 +44,9 @@ export function summarize(results: RunResult[]): SummaryRow[] {
     const avgDiffLines =
       group.reduce((sum, r) => sum + r.diffInsertions + r.diffDeletions, 0) / total;
 
+    const regressions = group.filter((r) => r.regressed === true).length;
+    const regressionsUnknown = group.every((r) => r.regressed === null);
+
     rows.push({
       config: configName,
       total,
@@ -50,6 +55,8 @@ export function summarize(results: RunResult[]): SummaryRow[] {
       avgCostUsd,
       avgWallTimeMs,
       avgDiffLines,
+      regressions,
+      regressionsUnknown,
     });
   }
 
@@ -57,7 +64,7 @@ export function summarize(results: RunResult[]): SummaryRow[] {
 }
 
 export function renderTable(rows: SummaryRow[]): string {
-  const header = 'CONFIG   RESOLVED ERRORS AVG COST AVG TIME AVG DIFF';
+  const header = 'CONFIG   RESOLVED ERRORS REGRESS AVG COST AVG TIME AVG DIFF';
 
   const lines = [header];
   for (const row of rows) {
@@ -72,10 +79,14 @@ export function renderTable(rows: SummaryRow[]): string {
         ? `${row.avgDiffLines}`
         : `${row.avgDiffLines.toFixed(1)}`;
 
+    const regressStr = row.regressionsUnknown
+      ? '-'
+      : `${row.regressions}`;
+
     // Pad config name to 8 chars, then fixed-width columns
     const configPadded = row.config.padEnd(8);
     lines.push(
-      `${configPadded} ${resolvedStr.padStart(5)} ${String(row.errors).padStart(4)} ${costStr.padStart(7)} ${timeStr.padStart(8)} ${diffStr.padStart(7)}`,
+      `${configPadded} ${resolvedStr.padStart(5)} ${String(row.errors).padStart(4)} ${regressStr.padStart(5)} ${costStr.padStart(7)} ${timeStr.padStart(8)} ${diffStr.padStart(7)}`,
     );
   }
 
