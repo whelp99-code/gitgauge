@@ -23,6 +23,8 @@ describe('isTestFile', () => {
 });
 
 describe('classifyCommit', () => {
+  // --- existing tests ---
+
   it('should return a Candidate for a fix commit with test and source files', () => {
     const c = commit('abc123', 'fix: add() subtracts instead of adding', '');
     const result = classifyCommit(c, ['app.js', 'tests/spec.js']);
@@ -48,5 +50,60 @@ describe('classifyCommit', () => {
     const c = commit('jkl012', 'fix: something', '');
     const result = classifyCommit(c, ['tests/spec.js']);
     expect(result).toBeNull();
+  });
+
+  it.each([
+    ['feat(phase6): best verified result',
+     'TSMOM passes DSR gate regression suite'],
+    ['feat(data): paginated candle history',
+     'also fixes KeyError in fetcher'],
+    ['feat(phase6): ml predictive models',
+     'uses logistic regression'],
+    ['feat: walk-forward oos evaluation',
+     '46 prior regression tests still pass'],
+  ])('should return null for feat commit with fix keywords only in body — subject: "%s"', (subject, body) => {
+    const c = commit('newt', subject, body);
+    expect(classifyCommit(c, ['app.js', 'tests/spec.js'])).toBeNull();
+  });
+
+  it('should return a Candidate for "fix(phase4): prune rate window" with body=""', () => {
+    const c = commit('fix01', 'fix(phase4): prune rate window', '');
+    const result = classifyCommit(c, ['app.js', 'tests/spec.js']);
+    expect(result).not.toBeNull();
+    expect(result!.sha).toBe('fix01');
+    expect(result!.testFiles).toEqual(['tests/spec.js']);
+    expect(result!.sourceFiles).toEqual(['app.js']);
+  });
+
+  it('should return a Candidate for subject-only keywords (no CC prefix) — "Fix crash when config missing"', () => {
+    const c = commit('fix02', 'Fix crash when config missing', '');
+    const result = classifyCommit(c, ['app.js', 'tests/spec.js']);
+    expect(result).not.toBeNull();
+    expect(result!.sha).toBe('fix02');
+    expect(result!.testFiles).toEqual(['tests/spec.js']);
+    expect(result!.sourceFiles).toEqual(['app.js']);
+  });
+
+  it('should return a Candidate for "hotfix: rollback bad cache"', () => {
+    const c = commit('fix03', 'hotfix: rollback bad cache', '');
+    const result = classifyCommit(c, ['app.js', 'tests/spec.js']);
+    expect(result).not.toBeNull();
+    expect(result!.sha).toBe('fix03');
+    expect(result!.testFiles).toEqual(['tests/spec.js']);
+    expect(result!.sourceFiles).toEqual(['app.js']);
+  });
+
+  it('should return a Candidate for subject keyword match — "Update parser to handle errors gracefully"', () => {
+    const c = commit('fix04', 'Update parser to handle errors gracefully', '');
+    const result = classifyCommit(c, ['app.js', 'tests/spec.js']);
+    expect(result).not.toBeNull();
+    expect(result!.sha).toBe('fix04');
+    expect(result!.testFiles).toEqual(['tests/spec.js']);
+    expect(result!.sourceFiles).toEqual(['app.js']);
+  });
+
+  it('should return null for "docs: fix typo in readme" — docs type takes priority over fix keyword', () => {
+    const c = commit('docs01', 'docs: fix typo in readme', '');
+    expect(classifyCommit(c, ['app.js', 'tests/spec.js'])).toBeNull();
   });
 });

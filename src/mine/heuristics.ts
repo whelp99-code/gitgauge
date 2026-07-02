@@ -41,13 +41,20 @@ export function classifyCommit(
   c: CommitInfo,
   files: string[],
 ): Candidate | null {
-  const text = c.subject + ' ' + c.body;
-  const bugPattern = /\b(fix(es|ed)?|bug|error|crash|defect|regression)\b/i;
-  const koPattern = /수정|오류|버그/;
-  if (!bugPattern.test(text) && !koPattern.test(text)) {
-    return null;
-  }
+  const ccType = /^(\w+)(\([^)]*\))?!?:/.exec(c.subject);
 
+  if (ccType) {
+    const type = ccType[1].toLowerCase();
+    if (type !== 'fix' && type !== 'bugfix' && type !== 'hotfix') {
+      return null;
+    }
+  } else {
+    const bugPattern = /\b(fix(es|ed)?|bug|errors?|crash|defect|regression)\b/i;
+    const koPattern = /수정|오류|버그/;
+    if (!bugPattern.test(c.subject) && !koPattern.test(c.subject)) {
+      return null;
+    }
+  }
   const testFiles: string[] = [];
   const sourceFiles: string[] = [];
 
