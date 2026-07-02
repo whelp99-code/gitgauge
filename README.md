@@ -95,6 +95,8 @@ gitgauge mine --rewrite-prompts --rewrite-model haiku
 
 `--rewrite-model` defaults to `haiku` (the fastest/cheapest Claude model) and is passed directly to the `claude` CLI's `--model` flag.
 
+**Trust boundary:** mining — and prompt rewriting in particular — is designed for repositories whose history you trust. Commit messages and diffs are attacker-controlled input in an adversarial repo, and rewritten prompts are fed to the benchmarked agent, which runs with real permissions. The rewrite prompt wraps repository content in untrusted-data delimiters and instructs the model to ignore embedded instructions, but this is a mitigation, not a guarantee — do not point `--rewrite-prompts` at untrusted repositories.
+
 **Requirements and costs:** This feature requires the `claude` CLI (`npm install -g @anthropic-ai/claude-code`) to be installed and available on PATH. Each rewrite invocation consumes tokens on the model you specify, so rewriting a large batch of tasks will incur token costs. Overriding the binary path is possible via the `GITGAUGE_CLAUDE_BIN` environment variable — this is primarily intended for internal testing and should not be needed in normal use.
 
 ## Metrics table
