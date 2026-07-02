@@ -91,6 +91,25 @@ describe('linkIntoWorktree', () => {
       rmSync(worktreeDir, { recursive: true, force: true });
     }
   });
+
+  it('links a nested entry whose parent dir is missing in the worktree', () => {
+    const repoDir = tmpDir();
+    const worktreeDir = tmpDir();
+    try {
+      mkdirSync(join(repoDir, 'web', 'node_modules'), { recursive: true });
+      writeFileSync(join(repoDir, 'web', 'node_modules', 'depmod.js'), 'module.exports = 42;\n', 'utf8');
+
+      const linked = linkIntoWorktree(repoDir, worktreeDir, ['web/node_modules']);
+      expect(linked).toEqual(['web/node_modules']);
+
+      const dest = join(worktreeDir, 'web', 'node_modules');
+      expect(lstatSync(dest).isSymbolicLink()).toBe(true);
+      expect(readFileSync(join(dest, 'depmod.js'), 'utf8')).toBe('module.exports = 42;\n');
+    } finally {
+      rmSync(repoDir, { recursive: true, force: true });
+      rmSync(worktreeDir, { recursive: true, force: true });
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------

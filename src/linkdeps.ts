@@ -1,5 +1,5 @@
-import { existsSync, symlinkSync } from 'fs';
-import { join, resolve } from 'path';
+import { existsSync, mkdirSync, symlinkSync } from 'fs';
+import { dirname, join, resolve } from 'path';
 
 export function linkIntoWorktree(
   repoDir: string,
@@ -11,8 +11,14 @@ export function linkIntoWorktree(
     const source = join(repoDir, entry);
     const dest = join(worktreeDir, entry);
     if (existsSync(source) && !existsSync(dest)) {
-      symlinkSync(resolve(source), dest);
-      linked.push(entry);
+      // Linking is best-effort: a worktree must never leak because an entry cannot be linked.
+      try {
+        mkdirSync(dirname(dest), { recursive: true });
+        symlinkSync(resolve(source), dest);
+        linked.push(entry);
+      } catch {
+        continue;
+      }
     }
   }
   return linked;
