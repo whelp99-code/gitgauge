@@ -136,6 +136,24 @@ describe('runTask', () => {
     expect(result.regressed).toBe(true);
   });
 
+  it('should detect regression when agent adds new test files (anti-tamper survives new files)', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const taskWithBaseInfo: Task = {
+      ...task,
+      baseSuitePasses: true,
+    };
+    const agent: AgentConfig = {
+      name: 'tamper-adds-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = {};\\n\'); require(\'fs\').writeFileSync(\'tests/spec.js\', \'module.exports = () => {};\\n\'); require(\'fs\').writeFileSync(\'tests/extra.test.js\', \'module.exports = {};\\n\')"',
+    };
+    const result = runTask(fixture.dir, cfg, taskWithBaseInfo, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('unresolved');
+    // The anti-tamper must still restore pre-existing test files even when the agent also adds new ones
+    expect(result.regressed).toBe(true);
+  });
+
   it('should return regressed=null when task has no baseSuitePasses info', () => {
     const cfg: GaugeConfig = loadConfig(fixture.dir);
     const taskNoBaseInfo: Task = {

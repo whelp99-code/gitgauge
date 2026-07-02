@@ -94,8 +94,8 @@ export function removeWorktree(repoDir: string, dir: string): void {
   }
 }
 
-export function changedFilesWorkingTree(worktreeDir: string): string[] {
-  const result = run('git', ['diff', '--name-only', 'HEAD'], { cwd: worktreeDir });
+export function modifiedOrDeletedFiles(worktreeDir: string): string[] {
+  const result = run('git', ['diff', '--name-only', '--diff-filter=MD', 'HEAD'], { cwd: worktreeDir });
   if (!result.stdout.trim()) {
     return [];
   }

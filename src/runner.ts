@@ -93,7 +93,26 @@ export function runTask(
     const wallTimeMs = Date.now() - start;
 
     // Score the result
-    const score = scoreWorktree(repoDir, worktreeDir, cfg, task);
+    let score;
+    try {
+      score = scoreWorktree(repoDir, worktreeDir, cfg, task);
+    } catch (err) {
+      const wallTimeMs = Date.now() - start;
+      return {
+        runId,
+        taskId: task.id,
+        configName: agent.name,
+        status: 'error',
+        wallTimeMs,
+        costUsd: outcome.costUsd,
+        tokens: outcome.tokens,
+        diffFiles: 0,
+        diffInsertions: 0,
+        diffDeletions: 0,
+        regressed: null,
+        error: (err as Error).message,
+      };
+    }
 
     return {
       runId,

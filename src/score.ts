@@ -1,6 +1,6 @@
 import type { GaugeConfig } from './config.js';
 import type { Task } from './tasks.js';
-import { diffStat, changedFilesWorkingTree } from './git.js';
+import { diffStat, modifiedOrDeletedFiles } from './git.js';
 import { overlayFilesFromCommit } from './overlay.js';
 import { runShell, run } from './exec.js';
 import { isTestFile } from './mine/heuristics.js';
@@ -22,11 +22,15 @@ export function scoreWorktree(
   // 1. Capture the agent's own diff FIRST (before any overlays)
   const diff = diffStat(worktreeDir, cfg.worktree.link);
 
-  // 2. Anti-tamper: restore any test files the agent modified to their committed state
-  const changedFiles = changedFilesWorkingTree(worktreeDir);
+  // 2. Anti-tamper: restore any pre-existing test files the agent modified to their committed state
+  // Only Modified or Deleted files are included — brand-new files added by the agent have nothing at HEAD to restore to
+  const changedFiles = modifiedOrDeletedFiles(worktreeDir);
   const tamperedTestFiles = changedFiles.filter((f) => isTestFile(f));
   if (tamperedTestFiles.length > 0) {
-    run('git', ['checkout', 'HEAD', '--', ...tamperedTestFiles], { cwd: worktreeDir });
+    const res = run('git', ['checkout', 'HEAD', '--', ...tamperedTestFiles], { cwd: worktreeDir });
+    if (res.code !== 0) {
+      throw new Error(`failed to restore tampered test files: ${res.stderr.slice(-200)}`);
+    }
   }
 
   // 3. Regression run: check if base suite still passes on agent's work
