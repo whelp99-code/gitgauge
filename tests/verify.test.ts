@@ -7,7 +7,7 @@ import type { GaugeConfig } from '../src/config.js';
 import type { Candidate } from '../src/mine/heuristics.js';
 
 let fixture: Fixture;
-const cfg: GaugeConfig = { testCommand: 'node check.js', mine: { last: 200 } };
+const cfg: GaugeConfig = { testCommand: 'node check.js', mine: { last: 200 }, timeouts: { test: 300_000, setup: 600_000, adapter: 900_000 } };
 
 beforeAll(() => {
   fixture = makeFixtureRepo();

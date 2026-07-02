@@ -53,6 +53,32 @@ describe('loadConfig', () => {
     expect(() => loadConfig(dir)).toThrow();
     rmSync(dir, { recursive: true });
   });
+
+  it('timeouts: defaults to test=300000 setup=600000 adapter=900000 when key is missing', () => {
+    const dir = tmpRepoDir();
+    writeYaml(dir, 'testCommand: "npm test"\n');
+    const config = loadConfig(dir);
+    expect(config.timeouts).toEqual({ test: 300_000, setup: 600_000, adapter: 900_000 });
+    rmSync(dir, { recursive: true });
+  });
+
+  it('timeouts: partial override fills missing keys from defaults', () => {
+    const dir = tmpRepoDir();
+    writeYaml(dir, 'testCommand: "npm test"\ntimeouts:\n  test: 1234\n');
+    const config = loadConfig(dir);
+    expect(config.timeouts.test).toBe(1234);
+    expect(config.timeouts.setup).toBe(600_000);
+    expect(config.timeouts.adapter).toBe(900_000);
+    rmSync(dir, { recursive: true });
+  });
+
+  it('timeouts: explicit full override roundtrips exactly', () => {
+    const dir = tmpRepoDir();
+    writeYaml(dir, 'testCommand: "npm test"\ntimeouts:\n  test: 1\n  setup: 2\n  adapter: 3\n');
+    const config = loadConfig(dir);
+    expect(config.timeouts).toEqual({ test: 1, setup: 2, adapter: 3 });
+    rmSync(dir, { recursive: true });
+  });
 });
 
 describe('defaultConfigYaml', () => {
@@ -62,5 +88,6 @@ describe('defaultConfigYaml', () => {
     expect(yaml).toContain('testCommand');
     expect(yaml).toContain('setupCommand');
     expect(yaml).toContain('mine');
+    expect(yaml).toContain('timeouts');
   });
 });

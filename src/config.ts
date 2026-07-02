@@ -12,12 +12,21 @@ export const ConfigSchema = z.object({
     })
     .optional()
     .default({ last: 200 }),
+  timeouts: z
+    .object({
+      test: z.number().int().positive().default(300_000),
+      setup: z.number().int().positive().default(600_000),
+      adapter: z.number().int().positive().default(900_000),
+    })
+    .optional()
+    .default({ test: 300_000, setup: 600_000, adapter: 900_000 }),
 });
 
 export interface GaugeConfig {
   testCommand: string;
   setupCommand?: string;
   mine: { last: number };
+  timeouts: { test: number; setup: number; adapter: number };
 }
 
 export function loadConfig(repoDir: string): GaugeConfig {
@@ -53,10 +62,18 @@ export function defaultConfigYaml(): string {
 #   setupCommand: (optional) Shell command to run before the test command, e.g. "npm install"
 #   mine:
 #     last: (optional, default 200) Number of recent commits to scan for fix candidates
+#   timeouts:
+#     test: (optional, default 300000) Timeout in ms for the test command
+#     setup: (optional, default 600000) Timeout in ms for the setup command
+#     adapter: (optional, default 900000) Timeout in ms for the adapter run
 
 testCommand: ""
 # setupCommand: ""
 # mine:
 #   last: 200
+# timeouts:
+#   test: 300000
+#   setup: 600000
+#   adapter: 900000
 `;
 }

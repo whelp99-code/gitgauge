@@ -22,12 +22,12 @@ export function verifyCandidate(
   const fixWt = addWorktree(repoDir, cand.sha);
   try {
     if (cfg.setupCommand) {
-      const setupResult = runShell(cfg.setupCommand, { cwd: fixWt });
+      const setupResult = runShell(cfg.setupCommand, { cwd: fixWt, timeoutMs: cfg.timeouts.setup });
       if (setupResult.code !== 0) {
         return { ok: false, reason: 'setup failed at fix commit' };
       }
     }
-    const fixTestResult = runShell(cfg.testCommand, { cwd: fixWt });
+    const fixTestResult = runShell(cfg.testCommand, { cwd: fixWt, timeoutMs: cfg.timeouts.test });
     if (fixTestResult.code !== 0) {
       return { ok: false, reason: 'tests fail at fix commit' };
     }
@@ -38,13 +38,13 @@ export function verifyCandidate(
   const baseWt = addWorktree(repoDir, parent);
   try {
     if (cfg.setupCommand) {
-      const setupResult = runShell(cfg.setupCommand, { cwd: baseWt });
+      const setupResult = runShell(cfg.setupCommand, { cwd: baseWt, timeoutMs: cfg.timeouts.setup });
       if (setupResult.code !== 0) {
         return { ok: false, reason: 'setup failed at base' };
       }
     }
     overlayFilesFromCommit(repoDir, baseWt, cand.sha, cand.testFiles);
-    const baseTestResult = runShell(cfg.testCommand, { cwd: baseWt });
+    const baseTestResult = runShell(cfg.testCommand, { cwd: baseWt, timeoutMs: cfg.timeouts.test });
     if (baseTestResult.code === 0) {
       return { ok: false, reason: 'tests already pass at base' };
     }

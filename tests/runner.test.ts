@@ -8,6 +8,7 @@ import { loadResults } from '../src/results.js';
 import { loadConfig, type GaugeConfig } from '../src/config.js';
 import { loadTasks, type Task } from '../src/tasks.js';
 import { scriptAdapter } from '../src/adapters/script.js';
+import { runShell } from '../src/exec.js';
 import type { AgentConfig } from '../src/adapters/types.js';
 
 const adapterMap = { script: scriptAdapter };
@@ -79,6 +80,30 @@ describe('runTask', () => {
     expect(result.diffFiles).toBe(0);
     expect(result.diffInsertions).toBe(0);
     expect(result.diffDeletions).toBe(0);
+  });
+
+  it('should return error when setup command times out and clean up the worktree', () => {
+    const cfg: GaugeConfig = {
+      testCommand: 'node check.js',
+      setupCommand: 'sleep 2',
+      mine: { last: 200 },
+      timeouts: { setup: 150, test: 300_000, adapter: 900_000 },
+    };
+    const agent: AgentConfig = {
+      name: 'good-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = { add: (a, b) => a + b };\\n\')"',
+    };
+    const result = runTask(fixture.dir, cfg, task, agent, adapterMap, 'run-1');
+    expect(result.status).toBe('error');
+    expect(result.error).toBeDefined();
+    expect(result.error!.toLowerCase()).toMatch(/timed out|timeout/);
+
+    // Confirm no leftover worktrees
+    const wtResult = runShell('git worktree list', { cwd: fixture.dir });
+    const lines = wtResult.stdout.trim().split('\n').filter(Boolean);
+    expect(lines.length).toBe(1);
   });
 });
 

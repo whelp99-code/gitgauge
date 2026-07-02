@@ -23,7 +23,7 @@ export function scoreWorktree(
   overlayFilesFromCommit(repoDir, worktreeDir, task.fixCommit, task.testFiles);
 
   // 3. Run the test command
-  const result = runShell(cfg.testCommand, { cwd: worktreeDir, timeoutMs: 300_000 });
+  const result = runShell(cfg.testCommand, { cwd: worktreeDir, timeoutMs: cfg.timeouts.test });
 
   return {
     resolved: result.code === 0,

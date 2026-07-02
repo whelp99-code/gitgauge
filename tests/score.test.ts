@@ -8,7 +8,7 @@ import type { GaugeConfig } from '../src/config.js';
 import type { Task } from '../src/tasks.js';
 
 let fixture: Fixture;
-const cfg: GaugeConfig = { testCommand: 'node check.js', mine: { last: 200 } };
+const cfg: GaugeConfig = { testCommand: 'node check.js', mine: { last: 200 }, timeouts: { test: 300_000, setup: 600_000, adapter: 900_000 } };
 
 beforeAll(() => {
   fixture = makeFixtureRepo();
@@ -61,6 +61,28 @@ describe('scoreWorktree', () => {
       expect(result.exitCode).not.toBe(0);
       // diffStat captures 0 changes since we didn't modify anything
       expect(result.diff.files).toBe(0);
+    } finally {
+      removeWorktree(fixture.dir, worktreeDir);
+    }
+  });
+
+  it('should return resolved=false when test command times out', () => {
+    const worktreeDir = addWorktree(fixture.dir, fixture.initialSha);
+    const localCfg: GaugeConfig = {
+      testCommand: 'sleep 2',
+      mine: { last: 200 },
+      timeouts: { test: 150, setup: 600_000, adapter: 900_000 },
+    };
+    try {
+      const task: Task = {
+        id: 'test-task-timeout',
+        baseCommit: fixture.initialSha,
+        fixCommit: fixture.fixSha,
+        prompt: 'Fix the bug',
+        testFiles: ['tests/spec.js'],
+      };
+      const result = scoreWorktree(fixture.dir, worktreeDir, localCfg, task);
+      expect(result.resolved).toBe(false);
     } finally {
       removeWorktree(fixture.dir, worktreeDir);
     }

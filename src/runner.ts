@@ -19,7 +19,22 @@ export function runTask(
     // Setup step
     if (cfg.setupCommand) {
       const setupStart = Date.now();
-      const setupResult = runShell(cfg.setupCommand, { cwd: worktreeDir });
+      const setupResult = runShell(cfg.setupCommand, { cwd: worktreeDir, timeoutMs: cfg.timeouts.setup });
+      if (setupResult.timedOut) {
+        return {
+          runId,
+          taskId: task.id,
+          configName: agent.name,
+          status: 'error',
+          wallTimeMs: Date.now() - setupStart,
+          costUsd: null,
+          tokens: null,
+          diffFiles: 0,
+          diffInsertions: 0,
+          diffDeletions: 0,
+          error: `setup command timed out after ${cfg.timeouts.setup}ms`,
+        };
+      }
       if (setupResult.code !== 0) {
         return {
           runId,
@@ -51,7 +66,7 @@ export function runTask(
         worktreeDir,
         prompt: task.prompt,
         config: agent,
-        timeoutMs: 900_000,
+        timeoutMs: cfg.timeouts.adapter,
       });
     } catch (err) {
       const wallTimeMs = Date.now() - start;
