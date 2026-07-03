@@ -59,7 +59,7 @@ args:                      # optional: extra CLI args appended to the adapter in
   - "acceptEdits"
 ```
 
-- `adapter: claude-code` invokes the `claude` CLI with `-p <prompt> --output-format json --permission-mode acceptEdits`, plus `--model <model>` if set, plus any `args` appended after. Cost and token usage are parsed from the JSON output.
+- `adapter: claude-code` invokes the `claude` CLI with `-p --output-format json --permission-mode acceptEdits` (the prompt itself is piped to stdin rather than passed as an argv argument, so it does not appear in `ps` output), plus `--model <model>` if set, plus any `args` appended after. Cost and token usage are parsed from the JSON output.
 - `adapter: script` requires a `command` field (a shell command) and runs it with the task prompt available in the `GITGAUGE_PROMPT` environment variable. Use this to plug in any other agent or harness. No cost/token metrics are collected for this adapter (both are reported as `null`).
 
 Pass one or more configs to `gitgauge run` with repeated `-c`/`--config` flags: `gitgauge run -c a.yaml -c b.yaml`. Use `--task <id>` to run a single mined task instead of the full set.

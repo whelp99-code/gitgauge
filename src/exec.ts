@@ -10,12 +10,13 @@ export interface ExecResult {
 export function run(
   cmd: string,
   args: string[],
-  opts: { cwd: string; timeoutMs?: number; env?: NodeJS.ProcessEnv },
+  opts: { cwd: string; timeoutMs?: number; env?: NodeJS.ProcessEnv; input?: string },
 ): ExecResult {
   const result = spawnSync(cmd, args, {
     cwd: opts.cwd,
     timeout: opts.timeoutMs,
     env: opts.env,
+    input: opts.input,
     encoding: 'utf8',
   });
 
@@ -32,7 +33,7 @@ export function run(
 
 export function runShell(
   command: string,
-  opts: { cwd: string; timeoutMs?: number; env?: NodeJS.ProcessEnv },
+  opts: { cwd: string; timeoutMs?: number; env?: NodeJS.ProcessEnv; input?: string },
 ): ExecResult {
   return run('sh', ['-c', command], opts);
 }

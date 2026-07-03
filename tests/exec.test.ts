@@ -44,3 +44,12 @@ describe('runShell', () => {
     expect(result.timedOut).toBe(false);
   });
 });
+
+describe('run with input', () => {
+  it('should pass stdin content to the child process', () => {
+    const result = run('cat', [], { cwd: process.cwd(), input: 'hello' });
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('hello');
+    expect(result.timedOut).toBe(false);
+  });
+});

@@ -3,9 +3,9 @@ import { scriptAdapter } from './script.js';
 import type { Adapter, AdapterInput, AdapterOutcome, AgentConfig } from './types.js';
 import { AdapterError } from './types.js';
 
-export function buildClaudeArgs(config: AgentConfig, prompt: string): string[] {
+export function buildClaudeArgs(config: AgentConfig, _prompt: string): string[] {
   const args: string[] = [
-    '-p', prompt,
+    '-p',
     '--output-format', 'json',
     '--permission-mode', 'acceptEdits',
   ];
@@ -40,6 +40,7 @@ export const claudeCodeAdapter: Adapter = {
     const result = run('claude', args, {
       cwd: input.worktreeDir,
       timeoutMs: input.timeoutMs,
+      input: input.prompt,
     });
     if (result.timedOut || result.code !== 0) {
       const stderrTail = result.stderr.slice(-200);

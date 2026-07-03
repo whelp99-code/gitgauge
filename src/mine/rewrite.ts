@@ -49,9 +49,10 @@ export function rewriteTaskPrompt(
   opts: { model: string; bin: string; timeoutMs: number },
 ): string {
   const prompt = buildRewritePrompt(input);
-  const result = run(opts.bin, ['-p', prompt, '--output-format', 'json', '--model', opts.model], {
+  const result = run(opts.bin, ['-p', '--output-format', 'json', '--model', opts.model], {
     cwd: process.cwd(),
     timeoutMs: opts.timeoutMs,
+    input: prompt,
   });
 
   if (result.timedOut || result.code !== 0) {

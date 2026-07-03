@@ -102,7 +102,7 @@ describe('buildClaudeArgs', () => {
       'do something',
     );
     expect(args).toEqual([
-      '-p', 'do something',
+      '-p',
       '--output-format', 'json',
       '--permission-mode', 'acceptEdits',
     ]);
@@ -114,7 +114,7 @@ describe('buildClaudeArgs', () => {
       'do something',
     );
     expect(args).toEqual([
-      '-p', 'do something',
+      '-p',
       '--output-format', 'json',
       '--permission-mode', 'acceptEdits',
       '--model', 'claude-sonnet-4-20250514',
