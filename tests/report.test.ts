@@ -120,6 +120,27 @@ describe('renderTable', () => {
     }
   });
 
+  it('should dynamically size CONFIG column to fit long config names', () => {
+    const rows: SummaryRow[] = [
+      { config: 'alpha', total: 2, resolved: 2, errors: 0, avgCostUsd: 0.15, avgWallTimeMs: 200, avgDiffLines: 8, regressions: 0, regressionsUnknown: false },
+      { config: 'a'.repeat(20), total: 3, resolved: 1, errors: 1, avgCostUsd: null, avgWallTimeMs: 300, avgDiffLines: 1.5, regressions: 0, regressionsUnknown: true },
+    ];
+
+    const table = renderTable(rows);
+    const lines = table.split('\n').filter(Boolean);
+    expect(lines.length).toBe(3); // header + 2 data rows
+
+    // Find where RESOLVED column starts in the header
+    const resolvedIndex = lines[0].indexOf('RESOLVED');
+    expect(resolvedIndex).toBeGreaterThan(0);
+
+    // Every data row's resolved field (5-char right-aligned block) starts at the same position
+    for (let i = 1; i < lines.length; i++) {
+      const resolvedField = lines[i].slice(resolvedIndex, resolvedIndex + 5);
+      expect(resolvedField).toMatch(/\d+\/\d+/);
+    }
+  });
+
   it('should render REGRESS column with counts and dashes correctly', () => {
     // alpha: mixed regressed values (some true, some false, some null)
     // beta: all null

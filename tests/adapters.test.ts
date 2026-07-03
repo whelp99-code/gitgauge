@@ -134,6 +134,16 @@ describe('parseClaudeJson', () => {
     expect(result.tokens).toBe(300);
   });
 
+  it('should include cache_creation_input_tokens and cache_read_input_tokens in token sum', () => {
+    const json = JSON.stringify({
+      total_cost_usd: 1.17,
+      usage: { input_tokens: 100, output_tokens: 200, cache_creation_input_tokens: 50, cache_read_input_tokens: 30 },
+    });
+    const result = parseClaudeJson(json);
+    expect(result.costUsd).toBeCloseTo(1.17);
+    expect(result.tokens).toBe(380); // 100 + 200 + 50 + 30
+  });
+
   it('should parse cost but return null tokens when usage is missing', () => {
     const json = JSON.stringify({ total_cost_usd: 0.01 });
     const result = parseClaudeJson(json);

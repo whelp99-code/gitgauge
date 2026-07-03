@@ -145,6 +145,9 @@ describe('classifyPromptQuality', () => {
     ['body longer than 40 chars', 'a'.repeat(60), 'rich'],
     ['whitespace-only body (spaces)', '   ', 'title-only'],
     ['whitespace-only body (newlines)', '\n\n\n', 'title-only'],
+    ['body that is only a Co-Authored-By trailer line', 'Co-Authored-By: Someone <someone@example.com>', 'title-only'],
+    ['body with 39 real chars followed by Signed-off-by trailer', 'a'.repeat(39) + '\nSigned-off-by: dev@example.com', 'title-only'],
+    ['body with 40+ real chars followed by a trailer line', 'a'.repeat(40) + '\nReviewed-by: reviewer@example.com', 'rich'],
   ])('should return %s for %s', (_label, body, expected) => {
     expect(classifyPromptQuality('subject', body)).toBe(expected);
   });

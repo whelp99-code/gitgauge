@@ -29,6 +29,8 @@ export function runCommand(
 
   const results = runAll(repoDir, cfg, tasks, agents, adapters, runId, (r) => {
     log(`${r.configName}: ${r.status} (${r.wallTimeMs}ms)`);
+  }, (task, agent) => {
+    log(`Running ${task.id} x ${agent.name}...`);
   });
 
   return results;

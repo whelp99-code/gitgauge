@@ -241,6 +241,24 @@ describe('runAll', () => {
     expect(loaded[0].configName).toBe('good-agent');
     expect(loaded[1].configName).toBe('bad-agent');
   });
+
+  it('should call onStart callback before each task/agent pair', () => {
+    const cfg: GaugeConfig = loadConfig(fixture.dir);
+    const agent: AgentConfig = {
+      name: 'test-agent',
+      adapter: 'script',
+      command:
+        'node -e "require(\'fs\').writeFileSync(\'app.js\', \'module.exports = { add: (a, b) => a + b };\\n\')"',
+    };
+    const started: Array<{ taskId: string; agentName: string }> = [];
+    const results = runAll(fixture.dir, cfg, [task], [agent], adapterMap, 'run-start-1', undefined, (t, a) => {
+      started.push({ taskId: t.id, agentName: a.name });
+    });
+    expect(started).toHaveLength(1);
+    expect(started[0].taskId).toBe(task.id);
+    expect(started[0].agentName).toBe('test-agent');
+    expect(results).toHaveLength(1);
+  });
 });
 
 describe('anti-tamper infra files (inline fixture)', () => {

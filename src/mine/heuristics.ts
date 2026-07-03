@@ -96,7 +96,9 @@ export function isTestInfraFile(file: string): boolean {
 }
 
 export function classifyPromptQuality(_subject: string, body: string): 'rich' | 'title-only' {
-  return body.trim().length >= 40 ? 'rich' : 'title-only';
+  const trailerPattern = /^\s*(co-authored-by|signed-off-by|reviewed-by|acked-by|tested-by|reported-by|suggested-by|fixes|closes|refs?|see-also):\s/i;
+  const cleaned = body.split('\n').filter((line) => !trailerPattern.test(line)).join('\n');
+  return cleaned.trim().length >= 40 ? 'rich' : 'title-only';
 }
 
 export function classifyCommit(

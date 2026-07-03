@@ -81,6 +81,8 @@ Each candidate commit body is classified as either **rich** (40 or more non-whit
 
 The `--require-body` flag tells `gitgauge mine` to skip any candidate whose body is title-only before verification, saving the time and worktree overhead of verifying commits whose body text would make for a thin task prompt. Candidates skipped this way are still counted in the total candidates found; they are not counted as verified, rich, or title-only.
 
+Mined tasks are worth a quick human review — delete task YAML files from `.gitgauge/tasks/` whose fix required information that was unavailable from the source alone (e.g. live API responses), since no agent can solve those from the prompt.
+
 ### LLM prompt rewriting (experimental)
 
 By default a task prompt is simply `Fix the following bug:\n\n<subject>\n\n<body>`, which can contain spoilers — the commit message may describe exactly what changed and why. `--rewrite-prompts` passes the commit's subject, body, source diff, and test file contents to an LLM that produces a rewritten prompt describing only the symptom and expected behavior without revealing how the fix was implemented. This gives a more realistic evaluation of an agent's ability to diagnose a bug from scratch.

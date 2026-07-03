@@ -64,7 +64,8 @@ export function summarize(results: RunResult[]): SummaryRow[] {
 }
 
 export function renderTable(rows: SummaryRow[]): string {
-  const header = 'CONFIG   RESOLVED ERRORS REGRESS AVG COST AVG TIME AVG DIFF';
+  const configWidth = Math.max('CONFIG'.length, ...rows.map((r) => r.config.length)) + 2;
+  const header = 'CONFIG'.padEnd(configWidth) + ' ' + 'RESOLVED ERRORS REGRESS AVG COST AVG TIME AVG DIFF';
 
   const lines = [header];
   for (const row of rows) {
@@ -83,8 +84,7 @@ export function renderTable(rows: SummaryRow[]): string {
       ? '-'
       : `${row.regressions}`;
 
-    // Pad config name to 8 chars, then fixed-width columns
-    const configPadded = row.config.padEnd(8);
+    const configPadded = row.config.padEnd(configWidth);
     lines.push(
       `${configPadded} ${resolvedStr.padStart(5)} ${String(row.errors).padStart(4)} ${regressStr.padStart(5)} ${costStr.padStart(7)} ${timeStr.padStart(8)} ${diffStr.padStart(7)}`,
     );

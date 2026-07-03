@@ -64,13 +64,16 @@ describe('mineCommand', () => {
   });
 
   it('should find and verify exactly 1 candidate from the fixture repo', () => {
-    const result = mineCommand(fixture.dir, {}, () => {});
+    const logs: string[] = [];
+    const result = mineCommand(fixture.dir, {}, (s) => logs.push(s));
     expect(result.candidates).toBe(1);
     expect(result.verified).toBe(1);
 
     const tasks = loadTasks(fixture.dir);
     expect(tasks).toHaveLength(1);
     expect(tasks[0].fixCommit).toBe(fixture.fixSha);
+
+    expect(logs.some((l) => l.includes('Verifying'))).toBe(true);
   });
 
   it('should report promptQuality and counts for the mined task', () => {
@@ -126,7 +129,8 @@ command: "node -e \\"require('fs').writeFileSync('app.js','module.exports = { ad
     mineCommand(fixture.dir, {}, () => {});
 
     // Then run
-    const results = runCommand(fixture.dir, { configs: [agentConfigPath] }, () => {});
+    const logs: string[] = [];
+    const results = runCommand(fixture.dir, { configs: [agentConfigPath] }, (s) => logs.push(s));
     expect(results).toHaveLength(1);
     expect(results[0].configName).toBe('test-agent');
     expect(results[0].status).toBe('resolved');
@@ -134,6 +138,8 @@ command: "node -e \\"require('fs').writeFileSync('app.js','module.exports = { ad
     // Results persisted
     const loaded = loadResults(fixture.dir);
     expect(loaded).toHaveLength(1);
+
+    expect(logs.some((l) => l.includes('Running'))).toBe(true);
   });
 
   it('should reportCommand return table containing config name', () => {

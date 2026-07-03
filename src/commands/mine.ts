@@ -40,6 +40,7 @@ export function mineCommand(
       continue;
     }
 
+    log(`Verifying ${candidate.sha.slice(0, 7)} ${candidate.subject}...`);
     const verifyResult = verifyCandidate(repoDir, cfg, candidate);
     if (!verifyResult.ok) {
       log(`  Rejected: ${verifyResult.reason}`);

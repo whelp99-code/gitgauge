@@ -23,12 +23,10 @@ export function parseClaudeJson(stdout: string): AdapterOutcome {
     const parsed = JSON.parse(stdout);
     const costUsd: number | null = parsed.total_cost_usd ?? null;
     let tokens: number | null = null;
-    if (
-      parsed.usage != null &&
-      typeof parsed.usage.input_tokens === 'number' &&
-      typeof parsed.usage.output_tokens === 'number'
-    ) {
-      tokens = parsed.usage.input_tokens + parsed.usage.output_tokens;
+    const usage = parsed.usage;
+    if (usage != null) {
+      tokens = (usage.input_tokens ?? 0) + (usage.output_tokens ?? 0)
+        + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
     }
     return { costUsd, tokens };
   } catch {

@@ -141,10 +141,12 @@ export function runAll(
   adapterMap: Record<string, Adapter>,
   runId: string,
   onResult?: (r: RunResult) => void,
+  onStart?: (task: Task, agent: AgentConfig) => void,
 ): RunResult[] {
   const results: RunResult[] = [];
   for (const agent of agents) {
     for (const task of tasks) {
+      onStart?.(task, agent);
       const result = runTask(repoDir, cfg, task, agent, adapterMap, runId);
       appendResult(repoDir, result);
       onResult?.(result);
