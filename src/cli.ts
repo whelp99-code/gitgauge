@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
+import { VERSION } from './version.js';
 import { initCommand } from './commands/init.js';
 import { mineCommand } from './commands/mine.js';
 import { runCommand } from './commands/run.js';
 import { reportCommand } from './commands/report.js';
 
 const program = new Command('gitgauge');
+program.version(VERSION);
 
 program
   .command('init')

@@ -1,7 +1,6 @@
 {
   "name": "gitgauge",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0",
   "description": "Mine fail-to-pass evaluation tasks from your repo's git history and benchmark AI coding-agent harness configurations against them.",
   "keywords": [
     "ai",
@@ -39,5 +38,13 @@
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
     "vitest": "^3.1.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/whelp99-code/gitgauge.git"
+  },
+  "homepage": "https://github.com/whelp99-code/gitgauge#readme",
+  "bugs": {
+    "url": "https://github.com/whelp99-code/gitgauge/issues"
   }
 }
