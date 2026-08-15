@@ -26,7 +26,10 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "tracker": "bash scripts/tracker.sh",
+    "tracker:blro": "bash scripts/tracker.sh blro",
+    "tracker:open": "bash scripts/tracker.sh open"
   },
   "dependencies": {
     "commander": "^13.1.0",
